@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+.dev.vars*
+
+# Local CLI state
+.wrangler/
+supabase/.temp/
+supabase/.branches/
