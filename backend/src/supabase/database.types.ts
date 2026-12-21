@@ -34,6 +34,63 @@ export type Database = {
   };
   public: {
     Tables: {
+      bookings: {
+        Row: {
+          cancelled_at: string | null;
+          check_in: string;
+          check_out: string;
+          created_at: string;
+          guest_email: string;
+          guest_name: string;
+          hotel_id: string;
+          id: string;
+          idempotency_key: string | null;
+          nights: number;
+          price_per_night: number;
+          status: Database['public']['Enums']['booking_status'];
+          total_price: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_at?: string | null;
+          check_in: string;
+          check_out: string;
+          created_at?: string;
+          guest_email: string;
+          guest_name: string;
+          hotel_id: string;
+          id?: string;
+          idempotency_key?: string | null;
+          nights?: never;
+          price_per_night: number;
+          status?: Database['public']['Enums']['booking_status'];
+          total_price?: never;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          check_in?: string;
+          check_out?: string;
+          created_at?: string;
+          guest_email?: string;
+          guest_name?: string;
+          hotel_id?: string;
+          id?: string;
+          idempotency_key?: string | null;
+          nights?: never;
+          price_per_night?: number;
+          status?: Database['public']['Enums']['booking_status'];
+          total_price?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bookings_hotel_id_fkey';
+            columns: ['hotel_id'];
+            isOneToOne: false;
+            referencedRelation: 'hotels';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       hotels: {
         Row: {
           address: string;
@@ -82,7 +139,7 @@ export type Database = {
       normalize_text: { Args: { value: string }; Returns: string };
     };
     Enums: {
-      [_ in never]: never;
+      booking_status: 'CONFIRMED' | 'CANCELLED';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -212,6 +269,8 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      booking_status: ['CONFIRMED', 'CANCELLED'],
+    },
   },
 } as const;

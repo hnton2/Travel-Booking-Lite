@@ -8,7 +8,7 @@ Cần Node 22 trở lên và Docker đang chạy.
 
 ```bash
 npm install
-npm run db:start            # Supabase local, tự tạo bảng và seed 10 khách sạn
+npm run db:start            # Supabase local, tự tạo bảng và seed 10 khách sạn, 5 booking
 cp .env.example .env
 npm run db:status           # copy SECRET_KEY vào SUPABASE_SECRET_KEY trong .env
 npm run start:dev
@@ -20,12 +20,15 @@ npm run start:dev
 
 ## Endpoint
 
-| Endpoint                                           | Việc                          | Mã lỗi             |
-| -------------------------------------------------- | ----------------------------- | ------------------ |
-| `GET /api/health`                                  | Kiểm tra server còn sống      |                    |
-| `GET /api/hotels?city=&minPrice=&maxPrice=&limit=` | Tìm khách sạn, giá thấp trước | `VALIDATION_ERROR` |
-| `GET /api/hotels/:id`                              | Xem chi tiết                  | `HOTEL_NOT_FOUND`  |
-| `GET /docs-json`                                   | API contract dạng OpenAPI     |                    |
+| Endpoint                                           | Việc                                    | Mã lỗi                                                                                                            |
+| -------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                  | Kiểm tra server còn sống                |                                                                                                                   |
+| `GET /api/hotels?city=&minPrice=&maxPrice=&limit=` | Tìm khách sạn, giá thấp trước           | `VALIDATION_ERROR`                                                                                                |
+| `GET /api/hotels/:id`                              | Xem chi tiết                            | `HOTEL_NOT_FOUND`                                                                                                 |
+| `POST /api/bookings`                               | Đặt phòng, cần header `Idempotency-Key` | `VALIDATION_ERROR`, `INVALID_STAY_DATES`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `HOTEL_NOT_FOUND` |
+| `GET /api/bookings/:id`                            | Xem booking                             | `BOOKING_NOT_FOUND`                                                                                               |
+| `POST /api/bookings/:id/cancel`                    | Hủy booking                             | `BOOKING_NOT_FOUND`, `BOOKING_ALREADY_CANCELLED`                                                                  |
+| `GET /docs-json`                                   | API contract dạng OpenAPI               |                                                                                                                   |
 
 Mọi lỗi có cùng một dạng:
 
@@ -39,17 +42,24 @@ Mọi lỗi có cùng một dạng:
 
 `VALIDATION_ERROR` có thêm `details`, một mảng ghi từng lỗi.
 
+### Quy tắc booking
+
+- Trạng thái chỉ đi một chiều `CONFIRMED → CANCELLED`. Hủy lần hai trả 409 `BOOKING_ALREADY_CANCELLED`.
+- Client tạo một UUID cho mỗi lần đặt và gửi trong header `Idempotency-Key`. Gọi lại với cùng key và cùng nội dung thì nhận lại booking cũ ở trạng thái hiện tại. Cùng key nhưng khác nội dung thì trả 422.
+- Server tự tính tiền và chốt giá tại lúc đặt. Ngày theo dạng `YYYY-MM-DD`, "hôm nay" tính theo giờ Việt Nam.
+- Chưa có đăng nhập và chưa kiểm tra phòng trống.
+
 ## Lệnh
 
-| Lệnh                              | Việc                                                     |
-| --------------------------------- | -------------------------------------------------------- |
-| `npm run start:dev`               | Chạy trên Node, tự nạp lại khi sửa code                  |
-| `npm run dev:worker`              | Chạy trong runtime của Workers, nên thử trước khi deploy |
-| `npm test`                        | Unit test                                                |
-| `npm run test:e2e`                | Test API với Supabase local, cần `db:start` trước        |
-| `npm run lint` / `npm run format` | Kiểm tra / định dạng code                                |
-| `npm run db:reset`                | Xóa database local, chạy lại migration và seed           |
-| `npm run db:types`                | Sinh lại `src/supabase/database.types.ts`                |
+| Lệnh                              | Việc                                                        |
+| --------------------------------- | ----------------------------------------------------------- |
+| `npm run start:dev`               | Chạy trên Node, tự nạp lại khi sửa code                     |
+| `npm run dev:worker`              | Chạy trong runtime của Workers, nên thử trước khi deploy    |
+| `npm test`                        | Unit test                                                   |
+| `npm run test:e2e`                | Test API, chỉ chạy với Supabase local, cần `db:start` trước |
+| `npm run lint` / `npm run format` | Kiểm tra / định dạng code                                   |
+| `npm run db:reset`                | Xóa database local, chạy lại migration và seed              |
+| `npm run db:types`                | Sinh lại `src/supabase/database.types.ts`                   |
 
 Đổi schema: `npx supabase migration new <ten>`, viết SQL, rồi chạy `npm run db:reset` và `npm run db:types`.
 
@@ -90,6 +100,7 @@ src/
   setup-app.ts     cấu hình chung cho cả hai và cho test
   common/          dạng lỗi chung, validation
   hotels/          module mẫu, copy cấu trúc này cho module mới
+  bookings/        đặt, xem, hủy booking
   supabase/        Supabase client và type của database
 supabase/
   migrations/      schema

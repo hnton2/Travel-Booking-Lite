@@ -20,3 +20,15 @@ on conflict (id) do update set
   price_per_night = excluded.price_per_night,
   rating = excluded.rating,
   amenities = excluded.amenities;
+
+-- Two bookings in Đà Nẵng for the same guest, so "cancel my Đà Nẵng booking" is
+-- ambiguous on purpose. Existing bookings are left alone when this runs again.
+insert into public.bookings
+  (id, hotel_id, guest_name, guest_email, check_in, check_out, price_per_night, status, cancelled_at)
+values
+  ('BK-101', 'HT-001', 'Nguyễn Văn An', 'an@example.com', current_date + 14, current_date + 16, 950000, 'CONFIRMED', null),
+  ('BK-102', 'HT-002', 'Nguyễn Văn An', 'an@example.com', current_date + 30, current_date + 33, 780000, 'CONFIRMED', null),
+  ('BK-103', 'HT-004', 'Trần Thị Bình', 'binh@example.com', current_date + 7, current_date + 8, 550000, 'CONFIRMED', null),
+  ('BK-104', 'HT-008', 'Lê Minh Châu', 'chau@example.com', current_date + 21, current_date + 24, 890000, 'CONFIRMED', null),
+  ('BK-105', 'HT-009', 'Phạm Quốc Dũng', 'dung@example.com', current_date + 10, current_date + 12, 720000, 'CANCELLED', now())
+on conflict (id) do nothing;

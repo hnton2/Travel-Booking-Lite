@@ -1,21 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { setupApp } from '../src/setup-app.js';
+import { createTestApp } from './create-test-app.js';
 
 // Runs against the seeded local Supabase: npm run db:start first.
 describe('Hotels (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication();
-    setupApp(app, { swaggerUi: false });
-    await app.init();
+    app = await createTestApp();
   });
 
   afterAll(() => app.close());
