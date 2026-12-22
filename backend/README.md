@@ -80,12 +80,12 @@ claude mcp add travelmate --scope user -- node "$PWD/mcp/mcp-server.ts"
 
 `--scope user` để dùng được từ mọi thư mục. Kiểm tra bằng `claude mcp list`, gỡ bằng `claude mcp remove travelmate --scope user`.
 
-Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã deploy thì thêm `-e TRAVELMATE_API_URL=https://travelmate-api.hongocton0406.workers.dev/api` vào sau `travelmate`. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
+Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã deploy thì thêm `-e TRAVELMATE_API_URL=https://travelmate-api.notoh.workers.dev/api` vào sau `travelmate`. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
 
 ## Bản đã deploy
 
-- API: https://travelmate-api.hongocton0406.workers.dev/api
-- Contract: https://travelmate-api.hongocton0406.workers.dev/docs-json (dán vào https://editor.swagger.io để xem dạng trang)
+- API: https://travelmate-api.notoh.workers.dev/api
+- Contract: https://travelmate-api.notoh.workers.dev/docs-json (dán vào https://editor.swagger.io để xem dạng trang)
 - Database: project Supabase `travelmate` (`ykkilgpcftbhikxapvow`, Singapore), tổ chức L3 AI PLUS
 - Worker: `travelmate-api` trên Cloudflare
 
