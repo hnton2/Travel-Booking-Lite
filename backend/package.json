@@ -26,7 +26,7 @@
     "db:status": "supabase status -o env",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/supabase/database.types.ts && prettier --write src/supabase/database.types.ts",
-    "db:push": "supabase db push --include-seed"
+    "db:push": "supabase db push --remote --include-seed"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

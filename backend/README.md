@@ -80,11 +80,35 @@ claude mcp add travelmate --scope user -- node "$PWD/mcp/mcp-server.ts"
 
 `--scope user` để dùng được từ mọi thư mục. Kiểm tra bằng `claude mcp list`, gỡ bằng `claude mcp remove travelmate --scope user`.
 
-Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã deploy thì thêm `-e TRAVELMATE_API_URL=https://<domain>/api` vào sau `travelmate`. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
+Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã deploy thì thêm `-e TRAVELMATE_API_URL=https://travelmate-api.hongocton0406.workers.dev/api` vào sau `travelmate`. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
 
-## Deploy lần đầu
+## Bản đã deploy
 
-1. Tạo project tại https://supabase.com/dashboard, rồi đẩy migration và seed lên:
+- API: https://travelmate-api.hongocton0406.workers.dev/api
+- Contract: https://travelmate-api.hongocton0406.workers.dev/docs-json (dán vào https://editor.swagger.io để xem dạng trang)
+- Database: project Supabase `travelmate` (`ykkilgpcftbhikxapvow`, Singapore), tổ chức L3 AI PLUS
+- Worker: `travelmate-api` trên Cloudflare
+
+Deploy lại sau khi sửa code:
+
+```bash
+npm run deploy
+```
+
+Khi có migration mới, đẩy migration lên trước rồi mới deploy. Lệnh này cần mật khẩu database trong `.env.supabase`:
+
+```bash
+set -a; . ./.env.supabase; set +a
+npm run db:push
+```
+
+Đổi secret: sửa `.env.production` rồi chạy `npx wrangler secret bulk .env.production`. Lệnh này deploy ngay.
+
+## Deploy từ đầu
+
+Dùng khi dựng lại ở tài khoản khác. Hai file `.env.supabase` và `.env.production` nằm trong `.gitignore`, không commit.
+
+1. Tạo project Supabase, rồi liên kết và đẩy migration cùng seed lên:
 
    ```bash
    npx supabase login
@@ -92,7 +116,7 @@ Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã 
    npm run db:push
    ```
 
-2. Tạo `.env.production` (đã nằm trong `.gitignore`), lấy giá trị ở phần API Keys của project:
+2. Tạo `.env.production`. Lấy secret key ở phần API Keys trên dashboard, hoặc bằng `npx supabase projects api-keys --reveal`. Thiếu `--reveal` thì key bị che bằng dấu `·` và Worker báo "Invalid API key".
 
    ```
    SUPABASE_URL=https://<project-ref>.supabase.co
@@ -107,8 +131,6 @@ Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã 
    npx wrangler login
    npm run deploy -- --secrets-file .env.production
    ```
-
-Các lần sau chỉ cần `npm run deploy`. Khi có migration mới, chạy `npm run db:push` trước.
 
 ## Cấu trúc
 
