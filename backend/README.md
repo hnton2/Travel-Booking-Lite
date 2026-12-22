@@ -4,7 +4,7 @@ Backend cho TravelMate AI Lite: NestJS 12, database trên Supabase, chạy trên
 
 ## Chạy ở máy cá nhân
 
-Cần Node 22 trở lên và Docker đang chạy.
+Cần Node 22.18 trở lên và Docker đang chạy.
 
 ```bash
 npm install
@@ -63,6 +63,25 @@ Mọi lỗi có cùng một dạng:
 
 Đổi schema: `npx supabase migration new <ten>`, viết SQL, rồi chạy `npm run db:reset` và `npm run db:types`.
 
+## MCP server
+
+[mcp/mcp-server.ts](mcp/mcp-server.ts) cho Claude Code tra dữ liệu thật của app bằng hai tool chỉ đọc. Server chạy ở máy bạn và chỉ gọi lại API.
+
+| Tool            | Gọi API                 |
+| --------------- | ----------------------- |
+| `search_hotels` | `GET /api/hotels`       |
+| `get_booking`   | `GET /api/bookings/:id` |
+
+Chạy API trước (`npm run start:dev`), rồi đăng ký. Chạy lệnh này trong `backend`:
+
+```bash
+claude mcp add travelmate --scope user -- node "$PWD/mcp/mcp-server.ts"
+```
+
+`--scope user` để dùng được từ mọi thư mục. Kiểm tra bằng `claude mcp list`, gỡ bằng `claude mcp remove travelmate --scope user`.
+
+Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã deploy thì thêm `-e TRAVELMATE_API_URL=https://<domain>/api` vào sau `travelmate`. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
+
 ## Deploy lần đầu
 
 1. Tạo project tại https://supabase.com/dashboard, rồi đẩy migration và seed lên:
@@ -102,6 +121,8 @@ src/
   hotels/          module mẫu, copy cấu trúc này cho module mới
   bookings/        đặt, xem, hủy booking
   supabase/        Supabase client và type của database
+mcp/
+  mcp-server.ts    MCP server cho Claude Code
 supabase/
   migrations/      schema
   seed.sql         dữ liệu giả
