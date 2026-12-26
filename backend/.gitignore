@@ -15,3 +15,6 @@ coverage/
 .wrangler/
 supabase/.temp/
 supabase/.branches/
+
+# Triage eval logs (reports/ are kept as evidence)
+triage/runs/

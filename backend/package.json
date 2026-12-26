@@ -9,12 +9,12 @@
   "scripts": {
     "build": "nest build",
     "deploy": "wrangler deploy",
-    "format": "prettier --write src mcp test",
+    "format": "prettier --write src mcp test triage",
     "start": "nest start --env-file .env",
     "start:dev": "nest start --watch --env-file .env",
     "start:debug": "nest start --debug --watch --env-file .env",
     "start:prod": "node --env-file=.env dist/main.js",
-    "lint": "oxlint --type-aware src/ mcp/ test/",
+    "lint": "oxlint --type-aware src/ mcp/ test/ triage/",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
@@ -26,7 +26,8 @@
     "db:status": "supabase status -o env",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/supabase/database.types.ts && prettier --write src/supabase/database.types.ts",
-    "db:push": "supabase db push --remote --include-seed"
+    "db:push": "supabase db push --remote --include-seed",
+    "triage": "node triage/src/cli.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
