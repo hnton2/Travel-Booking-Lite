@@ -11,32 +11,13 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { BACKEND, checkMutants, cleanUp, FRONTEND, HERE, mutate, runTests, start, stop } from './mutation-lib.mjs';
+import { WEB_MUTANTS as MUTANTS } from './mutants.mjs';
 
 // Inside frontend, so that node_modules resolves; inside .next, so git ignores it.
 const COPY = join(FRONTEND, '.next', 'mutants');
 const NEXT = join(FRONTEND, 'node_modules/next/dist/bin/next');
 const BASE = 4500;
 const local = (port) => `http://127.0.0.1:${port}`;
-
-const FLOW = 'src/components/booking/BookingFlow.tsx';
-const VALIDATION = 'src/lib/booking-validation.ts';
-const ACTIONS = 'src/lib/actions/bookings.ts';
-const PARAMS = 'src/lib/search-params.ts';
-// `from` and `to` are expressions: each becomes (mutant on ? to : from).
-const MUTANTS = [
-  { name: 'control', rule: 'nothing broken: the scenarios below must pass' },
-  { name: 'key-per-attempt', rule: 'a retry reuses its Idempotency-Key', tag: '@BOOK-05', file: FLOW, from: 'attempt.key', to: 'crypto.randomUUID()' },
-  { name: 'review-total', rule: 'the review shows price x nights', tag: '@BOOK-01', file: FLOW, from: 'hotel.pricePerNight * nights', to: 'hotel.pricePerNight' },
-  { name: 'stale-review', rule: 'editing the stay updates the review', tag: '@BOOK-03', file: FLOW, from: '!attempt || !sameStay(attempt.stay, stay)', to: '!attempt' },
-  { name: 'past-check-in', rule: 'check-in may not be in the past', tag: '@BOOK-04', file: VALIDATION, from: 'input.checkIn < today', to: 'false' },
-  { name: 'same-day', rule: 'check-out is after check-in', tag: '@BOOK-04', file: VALIDATION, from: 'input.checkOut <= input.checkIn', to: 'input.checkOut < input.checkIn' },
-  { name: 'email', rule: 'the email must look valid', tag: '@BOOK-04', file: VALIDATION, from: '!EMAIL.test(input.guestEmail.trim())', to: 'false' },
-  { name: 'cancelled-already', rule: 'a booking cancelled elsewhere is not an error', tag: '@CANCEL-03', file: ACTIONS, from: 'error.code === "BOOKING_ALREADY_CANCELLED"', to: 'false' },
-  { name: 'no-refresh', rule: 'the page updates after cancelling', tag: '@CANCEL-01', file: ACTIONS, from: 'refresh()', to: 'undefined' },
-  { name: 'cancel-hidden', rule: 'a cancelled booking has no cancel button', tag: '@CANCEL-01', file: 'src/app/bookings/[id]/page.tsx', from: 'booking.status === "CONFIRMED" && <CancelBookingButton bookingId={booking.id} />', to: '<CancelBookingButton bookingId={booking.id} />' },
-  { name: 'lookup-case', rule: 'a booking id works in lower case', tag: '@CANCEL-01', file: PARAMS, from: 'value.trim().toUpperCase()', to: 'value.trim()' },
-  { name: 'max-price', rule: 'the maximum price reaches the API', tag: '@SEARCH-02', file: PARAMS, from: 'maxPrice !== undefined && { maxPrice }', to: 'false' },
-];
 
 async function build() {
   rmSync(COPY, { recursive: true, force: true });

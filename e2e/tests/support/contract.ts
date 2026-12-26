@@ -5,7 +5,7 @@ import addFormatsModule from 'ajv-formats';
 const addFormats = addFormatsModule as unknown as typeof addFormatsModule.default;
 
 interface OpenApi {
-  paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema: object }> }> }>>;
+  paths: Record<string, Record<string, { responses: Record<string, { description?: string; content?: Record<string, { schema: object }> }> }>>;
   components: { schemas: Record<string, { additionalProperties?: boolean }> };
 }
 
@@ -29,7 +29,25 @@ export class Contract {
     return new Contract((await response.json()) as OpenApi);
   }
 
-  assertMatches(method: string, path: string, status: number, body: unknown): void {
+  /** What the contract promises: "GET /path 200", or "GET /path 404 ERROR_CODE". */
+  documented(): string[] {
+    return Object.entries(this.document.paths).flatMap(([path, operations]) =>
+      Object.entries(operations).flatMap(([method, { responses }]) =>
+        Object.entries(responses).flatMap(([status, { description }]) => {
+          const reply = `${method.toUpperCase()} ${path} ${status}`;
+          if (Number(status) < 400) return [reply];
+          const codes = (description ?? '').split(',').map((code) => code.trim());
+          if (!codes.every((code) => /^[A-Z_]+$/.test(code))) {
+            throw new Error(`${reply}: describe it as a list of error codes, not "${description}"`);
+          }
+          return codes.map((code) => `${reply} ${code}`);
+        }),
+      ),
+    );
+  }
+
+  /** Checks a reply and returns which documented item it is. */
+  assertMatches(method: string, path: string, status: number, body: unknown): string {
     const where = `${method.toUpperCase()} ${path} -> ${status}`;
     const response = this.document.paths[path]?.[method]?.responses[status];
     if (!response) {
@@ -45,5 +63,9 @@ export class Contract {
     if (!validate(body)) {
       throw new Error(`${where} breaks the contract: ${this.ajv.errorsText(validate.errors)}\n${JSON.stringify(body, null, 2)}`);
     }
+    const code = status < 400 ? '' : ` ${(body as { code: string }).code}`;
+    const item = `${method.toUpperCase()} ${path} ${status}${code}`;
+    if (!this.documented().includes(item)) throw new Error(`"${item}" is not in the OpenAPI contract`);
+    return item;
   }
 }

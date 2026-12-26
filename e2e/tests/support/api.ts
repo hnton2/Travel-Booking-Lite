@@ -16,6 +16,10 @@ export class Api {
     private readonly contract: Contract,
   ) {}
 
+  health(): Promise<Reply> {
+    return this.check('get', '/api/health', this.request.get(`${API_URL}/api/health`));
+  }
+
   searchHotels(query: Record<string, string | number> = {}): Promise<Reply> {
     return this.check('get', '/api/hotels', this.request.get(`${API_URL}/api/hotels`, { params: query }));
   }
@@ -52,7 +56,9 @@ export class Api {
     const response = await pending;
     const status = response.status();
     const body = await response.json();
-    this.contract.assertMatches(method, path, status, body);
+    const covers = this.contract.assertMatches(method, path, status, body);
+    // Read by stack/coverage-reporter.mjs.
+    base.info().annotations.push({ type: 'covers', description: covers });
     return { status, body };
   }
 }

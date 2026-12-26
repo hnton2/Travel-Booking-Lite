@@ -44,7 +44,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // A retry would hide flakiness. A flaky test is a bug to fix.
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  failOnFlakyTests: true,
+  reporter: [['list'], ['html', { open: 'never' }], ['./stack/coverage-reporter.mjs']],
   use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'api', testDir: 'tests/api', use: { baseURL: API_URL } },

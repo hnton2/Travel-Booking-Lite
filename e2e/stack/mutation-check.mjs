@@ -4,25 +4,11 @@
 import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BACKEND, checkMutants, cleanUp, HERE, mutate, runTests, start, stop } from './mutation-lib.mjs';
+import { API_MUTANTS as MUTANTS } from './mutants.mjs';
 
 const DIST = join(BACKEND, 'dist');
 const COPIES = join(DIST, '.mutants');
 const DB_URL = 'http://127.0.0.1:4399';
-
-const BOOKINGS = 'bookings/bookings.service.js';
-const HOTELS = 'hotels/hotels.service.js';
-const MUTANTS = [
-  { name: 'control', rule: 'nothing broken: the suite must pass' },
-  { name: 'past-dates', rule: 'check-in may not be in the past', file: BOOKINGS, from: 'checkIn < today', to: 'false' },
-  { name: 'same-day', rule: 'check-out is after check-in', file: BOOKINGS, from: 'checkOut <= checkIn', to: 'checkOut < checkIn' },
-  { name: 'key-mismatch', rule: 'a key is not reused for another guest', file: BOOKINGS, from: 'booking.guestEmail === input.guestEmail', to: 'true' },
-  { name: 'race', rule: 'simultaneous retries get the winner', file: BOOKINGS, from: 'error.code === UNIQUE_VIOLATION', to: 'false' },
-  { name: 'cancel-twice', rule: 'only a confirmed booking is cancelled', file: BOOKINGS, from: ".eq('status', 'CONFIRMED')", to: '' },
-  { name: 'max-price', rule: 'maxPrice is inclusive', file: HOTELS, from: "request.lte('price_per_night', query.maxPrice)", to: "request.lte('price_per_night', query.maxPrice - 1)" },
-  { name: 'order', rule: 'cheapest hotel first', file: HOTELS, from: ".order('price_per_night')", to: '' },
-  { name: 'leak', rule: 'internal fields stay out of replies', file: BOOKINGS, from: "'id, status,", to: "'id, idempotency_key, status," },
-  { name: 'whitelist', rule: 'unknown fields are rejected', file: 'common/validation.pipe.js', from: 'forbidNonWhitelisted: true', to: 'forbidNonWhitelisted: false' },
-];
 
 function prepare(mutant) {
   const copy = join(COPIES, mutant.name);

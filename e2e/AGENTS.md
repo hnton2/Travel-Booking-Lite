@@ -6,8 +6,10 @@ BDD E2E (playwright-bdd) and API tests (Playwright) for the whole TravelMate sta
 
 - `.feature` files are the spec that people approve. When a scenario fails, fix the code or the steps. Change a scenario only when a person asked for that behaviour change.
 - Never get to green by loosening an assertion, adding a retry, `waitForTimeout`, `test.skip` or `test.fail()`. `known-bugs.spec.ts` only takes bugs a person has agreed to defer.
-- A new business rule needs an API test and a mutant in `stack/mutation-check.mjs`. It needs a scenario only if it changes what a guest can do; then add a mutant in `stack/mutation-check-web.mjs` too, tagged with that scenario.
-- Before you say you are done: `npm run verify`, plus `npm run test:mutation:api` if you changed API tests or backend rules, and `npm run test:mutation:web` if you changed scenarios, steps or frontend rules. Report the real output.
+- A new business rule needs an API test and a mutant in `stack/mutants.mjs`. It needs a scenario only if it changes what a guest can do; every scenario has its own web mutant.
+- Every reply and error code in the OpenAPI contract has an API test: the gate compares them.
+- Work through the skills in `../.claude/skills`: `test-feature` (whole workflow), `test-regression` (gate), `test-ship` (docs, commit, report).
+- Before you say you are done: `npm run gate`. A hook blocks commits of test code that it has not passed. Report the real output.
 
 ## Conventions
 

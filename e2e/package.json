@@ -16,6 +16,9 @@
     "test:ui": "bddgen && playwright test --ui",
     "types": "bddgen && tsc --noEmit",
     "report": "playwright show-report",
+    "check:rules": "node --test \"stack/*.test.mjs\" && node stack/check-rules.mjs",
+    "check:commit": "node stack/check-commit.mjs",
+    "gate": "node stack/gate.mjs",
     "verify": "npm run build:apps && npm run types && npm test"
   },
   "devDependencies": {

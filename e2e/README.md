@@ -20,6 +20,8 @@ npm run verify          # build hai app, kiểm tra type, chạy toàn bộ test
 | `npm run test:bdd` | Chỉ BDD |
 | `npm run test:smoke` | Các test gắn `@smoke` |
 | `npm run test:mutation` | Phá từng luật nghiệp vụ trên bản copy của API và web, xem test có đỏ không. Chạy riêng: `test:mutation:api`, `test:mutation:web` |
+| `npm run gate` | Cổng chất lượng trước khi commit: quy tắc, type, build, toàn bộ test kèm coverage contract, unit test, chạy lặp test mới, mutation. Thêm `-- --quick` khi đang làm dở |
+| `npm run check:rules` / `npm run check:commit` | Chỉ kiểm tra quy tắc viết test / tên nhánh và commit message |
 | `npm run test:ui` / `npm run report` | Playwright UI / báo cáo HTML kèm trace |
 
 ## Chia tầng
@@ -44,6 +46,22 @@ npm run verify          # build hai app, kiểm tra type, chạy toàn bộ test
 | Đổi API mà quên frontend | Mọi phản hồi được so với OpenAPI; `schema.d.ts` của frontend phải khớp contract |
 | Sửa test cho xanh | Quy tắc trong [AGENTS.md](AGENTS.md), người review diff của `.feature` |
 | Agent ghi nhầm vào database chung | Suite tự dựng server riêng ở cổng 4300–4303 và từ chối database không phải local |
+
+## Quy trình với Claude Code
+
+Gõ `/test-feature <yêu cầu>` ở thư mục gốc repo. Người chỉ cần duyệt plan và quyết định khi có lỗi app.
+
+| Bước | Ai làm | Bằng chứng để qua bước |
+| --- | --- | --- |
+| 1. Plan | agent `test-planner` (chỉ đọc) | **Người duyệt** plan và kịch bản |
+| 2. Viết test | agent `test-implementer` | `gate -- --quick` đạt |
+| 3. Review | agent `test-reviewer` (chỉ đọc, độc lập) | `APPROVE`, tối đa 2 vòng |
+| 4. Chạy và regression | skill `/test-regression` | `npm run gate` đạt, ghi vào `.gate/result.json` |
+| 5. Tài liệu, commit, báo cáo | skill `/test-ship` | `check:commit` đạt, báo cáo theo mẫu |
+
+Hook trong `.claude/settings.json` chặn Claude commit lên `main`, hoặc commit code test chưa qua `gate`. Hook chỉ áp dụng cho Claude Code, không chặn commit từ terminal của bạn.
+
+Coverage ở đây nghĩa là: mỗi mã trả về và mã lỗi trong OpenAPI có test API, mỗi kịch bản BDD có một mutant chứng minh nó đỏ được. Đây không phải phần trăm dòng code.
 
 ## Môi trường test
 
