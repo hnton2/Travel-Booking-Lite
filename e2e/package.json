@@ -1,0 +1,31 @@
+{
+  "name": "travelmate-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BDD E2E và API automation cho TravelMate AI Lite",
+  "type": "module",
+  "scripts": {
+    "build:apps": "node stack/build-apps.mjs",
+    "test": "bddgen && playwright test",
+    "test:api": "playwright test --project=api",
+    "test:bdd": "bddgen && playwright test --project=bdd",
+    "test:smoke": "bddgen && playwright test --grep @smoke",
+    "test:mutation": "npm run test:mutation:api && npm run test:mutation:web",
+    "test:mutation:api": "node stack/mutation-check.mjs",
+    "test:mutation:web": "node stack/mutation-check-web.mjs",
+    "test:ui": "bddgen && playwright test --ui",
+    "types": "bddgen && tsc --noEmit",
+    "report": "playwright show-report",
+    "verify": "npm run build:apps && npm run types && npm test"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "openapi-typescript": "^7.13.0",
+    "playwright-bdd": "^10.0.0",
+    "typescript": "^5.9.3"
+  }
+}
