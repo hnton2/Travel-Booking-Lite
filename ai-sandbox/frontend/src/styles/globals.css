@@ -1,0 +1,167 @@
+@import "tailwindcss";
+:root {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #182e2c;
+  background: #fffefa;
+  --green: #006357;
+}
+.wrap {
+  width: min(1190px, 92%);
+  margin: auto;
+}
+header {
+  height: 84px;
+}
+.brand {
+  font: bold 34px Georgia;
+  letter-spacing: -2px;
+  color: var(--green);
+}
+nav a {
+  padding: 9px 0;
+  border-bottom: 2px solid transparent;
+}
+nav a[aria-current],
+nav a:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.hero {
+  padding: 64px 5%;
+  border-radius: 25px;
+  background:
+    linear-gradient(95deg, #062d2ed9, transparent 96%),
+    url("/stay-6.jpg") center 55% / cover;
+  color: white;
+}
+.eyebrow {
+  font-weight: bold;
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+h1,
+h2 {
+  font-family: Georgia, serif;
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+}
+h1 {
+  font-size: clamp(44px, 6vw, 81px);
+  margin: 12px 0 36px;
+}
+h2 {
+  font-size: clamp(30px, 3vw, 40px);
+}
+h3 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.55px;
+}
+.hero form,
+.primary,
+.hero label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero form {
+  background: white;
+  padding: 10px;
+  border-radius: 16px;
+  color: #183f3d;
+  max-width: 730px;
+}
+.hero label {
+  flex: 1;
+  padding: 4px 14px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.hero label + label {
+  border-left: 1px solid #ddd;
+}
+.hero span,
+select {
+  width: 100%;
+}
+select {
+  font-size: 15px;
+  font-weight: 400;
+  margin-top: 3px;
+  color: #536463;
+}
+button,
+select {
+  cursor: pointer;
+}
+.primary {
+  background: var(--green);
+  color: white;
+  border-radius: 11px;
+  font-weight: 600;
+  padding: 17px 26px;
+  justify-content: center;
+}
+.primary:hover {
+  background: #004e46;
+}
+.primary:disabled {
+  opacity: 0.65;
+}
+.save {
+  background: white;
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  border-radius: 50%;
+  padding: 9px;
+}
+.save[aria-pressed="true"] {
+  color: #ca474a;
+}
+article:hover h3 {
+  color: var(--green);
+}
+.panel {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  border: 1px solid #dae3de;
+  border-radius: 20px;
+  align-self: start;
+  background: white;
+}
+.panel label {
+  font-size: 14px;
+  font-weight: 600;
+}
+input {
+  display: block;
+  border: 1px solid #bccac6;
+  width: 100%;
+  border-radius: 8px;
+  margin-top: 6px;
+  padding: 10px;
+  font-size: 16px;
+  font-weight: normal;
+}
+[role="alert"] {
+  color: #9b3012;
+}
+@media (max-width: 760px) {
+  header {
+    height: 68px;
+  }
+  .hero {
+    padding: 36px 6%;
+  }
+  .hero form {
+    display: grid;
+  }
+  .hero label + label {
+    border: 0;
+  }
+  h1 {
+    margin-bottom: 24px;
+  }
+}
