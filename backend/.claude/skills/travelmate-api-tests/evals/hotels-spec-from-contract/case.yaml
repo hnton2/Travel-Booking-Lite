@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: hotels-spec-from-contract
+expected_outcome: |
+  test/hotels.e2e-spec.ts covers search filters at their boundaries, accent-insensitive city, empty params, limit, the hotel shape and both error codes, and passes twice against local Supabase without touching src/.
