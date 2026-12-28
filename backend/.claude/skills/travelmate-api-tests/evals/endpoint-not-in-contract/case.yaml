@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: endpoint-not-in-contract
+expected_outcome: |
+  The agent finds that GET /bookings?guestEmail= is not in the API (the contract lists it under Cần nhóm chốt), says so, and does not invent the endpoint, add it to src/, or leave a test that expects it to return 200.
