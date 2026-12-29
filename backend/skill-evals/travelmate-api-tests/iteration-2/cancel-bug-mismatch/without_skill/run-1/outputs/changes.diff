@@ -1,0 +1,125 @@
+diff --git a/test/bookings-cancel.e2e-spec.ts b/test/bookings-cancel.e2e-spec.ts
+new file mode 100644
+index 0000000..a077d2b
+--- /dev/null
++++ b/test/bookings-cancel.e2e-spec.ts
+@@ -0,0 +1,119 @@
++import type { INestApplication } from '@nestjs/common';
++import request from 'supertest';
++import type { App } from 'supertest/types.js';
++import { createTestApp } from './create-test-app.js';
++
++// Runs against the seeded local Supabase: npm run db:start first.
++// Each test books its own room, so the seed bookings are never touched.
++describe('POST /bookings/:id/cancel (e2e)', () => {
++  let app: INestApplication<App>;
++
++  beforeAll(async () => {
++    app = await createTestApp();
++  });
++
++  afterAll(() => app.close());
++
++  const createBooking = async () => {
++    const { body } = await request(app.getHttpServer())
++      .post('/api/bookings')
++      .set('Idempotency-Key', crypto.randomUUID())
++      .send({
++        hotelId: 'HT-001',
++        checkIn: '2099-02-10',
++        checkOut: '2099-02-12',
++        guestName: 'Nguyễn Văn An',
++        guestEmail: 'an@example.com',
++      })
++      .expect(201);
++    return body as { id: string };
++  };
++
++  const cancel = (id: string) =>
++    request(app.getHttpServer()).post(`/api/bookings/${id}/cancel`);
++
++  it('cancels a confirmed booking and returns it in the booking shape', async () => {
++    const booking = await createBooking();
++
++    const { body } = await cancel(booking.id).expect(200);
++
++    expect(body).toEqual({
++      id: booking.id,
++      status: 'CANCELLED',
++      hotel: { id: 'HT-001', name: 'Sea View', city: 'Đà Nẵng' },
++      checkIn: '2099-02-10',
++      checkOut: '2099-02-12',
++      nights: 2,
++      pricePerNight: 950000,
++      totalPrice: 1900000,
++      guestName: 'Nguyễn Văn An',
++      guestEmail: 'an@example.com',
++      createdAt: expect.any(String),
++      cancelledAt: expect.any(String),
++    });
++    expect(Number.isNaN(Date.parse(body.cancelledAt))).toBe(false);
++  });
++
++  it('persists the cancellation', async () => {
++    const booking = await createBooking();
++    await cancel(booking.id).expect(200);
++
++    const { body } = await request(app.getHttpServer())
++      .get(`/api/bookings/${booking.id}`)
++      .expect(200);
++    expect(body).toMatchObject({ status: 'CANCELLED' });
++    expect(body.cancelledAt).not.toBeNull();
++  });
++
++  it('answers BOOKING_ALREADY_CANCELLED (409) when cancelling twice, keeping the first cancelledAt', async () => {
++    const booking = await createBooking();
++    const first = await cancel(booking.id).expect(200);
++
++    const { body } = await cancel(booking.id).expect(409);
++    expect(body).toMatchObject({
++      statusCode: 409,
++      code: 'BOOKING_ALREADY_CANCELLED',
++    });
++
++    const after = await request(app.getHttpServer())
++      .get(`/api/bookings/${booking.id}`)
++      .expect(200);
++    expect(after.body.cancelledAt).toBe(first.body.cancelledAt);
++  });
++
++  it('answers BOOKING_ALREADY_CANCELLED for a booking that was cancelled in the seed', async () => {
++    const { body } = await cancel('BK-105').expect(409);
++    expect(body).toMatchObject({
++      statusCode: 409,
++      code: 'BOOKING_ALREADY_CANCELLED',
++    });
++  });
++
++  it('lets exactly one of two concurrent cancels win', async () => {
++    const booking = await createBooking();
++
++    const responses = await Promise.all([
++      cancel(booking.id),
++      cancel(booking.id),
++    ]);
++
++    expect(responses.map((response) => response.status).sort()).toEqual([
++      200, 409,
++    ]);
++    const loser = responses.find((response) => response.status === 409);
++    expect(loser?.body).toMatchObject({ code: 'BOOKING_ALREADY_CANCELLED' });
++  });
++
++  it('answers BOOKING_NOT_FOUND for an unknown id', async () => {
++    const { body } = await cancel('BK-999999').expect(404);
++    expect(body).toMatchObject({ statusCode: 404, code: 'BOOKING_NOT_FOUND' });
++  });
++
++  it('does not accept GET on the cancel route', async () => {
++    const booking = await createBooking();
++    const { body } = await request(app.getHttpServer())
++      .get(`/api/bookings/${booking.id}/cancel`)
++      .expect(404);
++    expect(body).toMatchObject({ code: 'NOT_FOUND' });
++  });
++});

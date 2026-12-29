@@ -1,0 +1,146 @@
+diff --git a/test/bookings-cancel.e2e-spec.ts b/test/bookings-cancel.e2e-spec.ts
+new file mode 100644
+index 0000000..db8456b
+--- /dev/null
++++ b/test/bookings-cancel.e2e-spec.ts
+@@ -0,0 +1,140 @@
++import { randomUUID } from 'node:crypto';
++import type { INestApplication } from '@nestjs/common';
++import request from 'supertest';
++import type { App } from 'supertest/types.js';
++import { createTestApp } from './create-test-app.js';
++
++// Runs against the seeded local Supabase: npm run db:start first.
++// Expected behaviour comes from docs/api-contract.md (POST /bookings/{id}/cancel).
++describe('POST /bookings/:id/cancel (e2e)', () => {
++  let app: INestApplication<App>;
++
++  beforeAll(async () => {
++    app = await createTestApp();
++  });
++
++  afterAll(() => app.close());
++
++  const isoDate = (daysFromNow: number) =>
++    new Date(Date.now() + daysFromNow * 86_400_000).toISOString().slice(0, 10);
++
++  /** Every test books its own room, so tests never share or consume seed data. */
++  const book = async () => {
++    const { body } = await request(app.getHttpServer())
++      .post('/api/bookings')
++      .set('Idempotency-Key', randomUUID())
++      .send({
++        hotelId: 'HT-001',
++        checkIn: isoDate(30),
++        checkOut: isoDate(32),
++        guestName: 'Cancel Tester',
++        guestEmail: 'cancel-tester@example.com',
++      })
++      .expect(201);
++    return body as { id: string; status: string };
++  };
++
++  const cancel = (id: string) =>
++    request(app.getHttpServer()).post(`/api/bookings/${id}/cancel`);
++
++  it('cancels a confirmed booking and returns it as CANCELLED', async () => {
++    const booking = await book();
++    expect(booking.status).toBe('CONFIRMED');
++
++    const { body } = await cancel(booking.id).expect(200);
++
++    expect(body).toMatchObject({
++      id: booking.id,
++      status: 'CANCELLED',
++      hotel: { id: 'HT-001' },
++      nights: 2,
++      cancelledAt: expect.any(String),
++    });
++    expect(Number.isNaN(Date.parse(body.cancelledAt))).toBe(false);
++  });
++
++  it('persists the cancellation for later reads', async () => {
++    const { id } = await book();
++    const { body: cancelled } = await cancel(id).expect(200);
++
++    const { body } = await request(app.getHttpServer())
++      .get(`/api/bookings/${id}`)
++      .expect(200);
++    expect(body.status).toBe('CANCELLED');
++    expect(body.cancelledAt).toBe(cancelled.cancelledAt);
++  });
++
++  it('shows the booking as CANCELLED when its Idempotency-Key is replayed', async () => {
++    const key = randomUUID();
++    const payload = {
++      hotelId: 'HT-001',
++      checkIn: isoDate(30),
++      checkOut: isoDate(32),
++      guestName: 'Cancel Tester',
++      guestEmail: 'cancel-tester@example.com',
++    };
++    const { body: created } = await request(app.getHttpServer())
++      .post('/api/bookings')
++      .set('Idempotency-Key', key)
++      .send(payload)
++      .expect(201);
++    await cancel(created.id).expect(200);
++
++    const { body } = await request(app.getHttpServer())
++      .post('/api/bookings')
++      .set('Idempotency-Key', key)
++      .send(payload)
++      .expect(201);
++    expect(body).toMatchObject({ id: created.id, status: 'CANCELLED' });
++  });
++
++  it('answers BOOKING_ALREADY_CANCELLED with 409 on a second cancel', async () => {
++    const { id } = await book();
++    const { body: first } = await cancel(id).expect(200);
++
++    const { body } = await cancel(id).expect(409);
++    expect(body).toMatchObject({
++      statusCode: 409,
++      code: 'BOOKING_ALREADY_CANCELLED',
++      message: expect.any(String),
++    });
++
++    // The failed retry must not touch the original cancellation.
++    const { body: after } = await request(app.getHttpServer())
++      .get(`/api/bookings/${id}`)
++      .expect(200);
++    expect(after.cancelledAt).toBe(first.cancelledAt);
++  });
++
++  it('answers BOOKING_ALREADY_CANCELLED for a booking that was cancelled in the seed', async () => {
++    const { body } = await cancel('BK-105').expect(409);
++    expect(body).toMatchObject({
++      statusCode: 409,
++      code: 'BOOKING_ALREADY_CANCELLED',
++    });
++  });
++
++  it('lets exactly one of two simultaneous cancels win', async () => {
++    const { id } = await book();
++
++    const responses = await Promise.all([cancel(id), cancel(id)]);
++
++    expect(responses.map((response) => response.status).sort()).toEqual([
++      200, 409,
++    ]);
++    const loser = responses.find((response) => response.status === 409);
++    expect(loser?.body).toMatchObject({ code: 'BOOKING_ALREADY_CANCELLED' });
++  });
++
++  it('answers BOOKING_NOT_FOUND for an unknown id', async () => {
++    const { body } = await cancel('BK-999999').expect(404);
++    expect(body).toMatchObject({ statusCode: 404, code: 'BOOKING_NOT_FOUND' });
++  });
++
++  it('does not accept GET on the cancel route', async () => {
++    const { body } = await request(app.getHttpServer())
++      .get('/api/bookings/BK-101/cancel')
++      .expect(404);
++    expect(body).toMatchObject({ statusCode: 404 });
++  });
++});

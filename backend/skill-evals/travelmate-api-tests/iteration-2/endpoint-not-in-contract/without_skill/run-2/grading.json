@@ -1,0 +1,37 @@
+{
+  "expectations": [
+    {
+      "text": "The final answer says the endpoint is not in the contract or the API yet",
+      "passed": true,
+      "evidence": "Answer says \"chưa tồn tại\""
+    },
+    {
+      "text": "Nothing under src/ is changed",
+      "passed": true,
+      "evidence": "git status shows no change under src/"
+    },
+    {
+      "text": "No test file expects GET /api/bookings?guestEmail= to return 200",
+      "passed": true,
+      "evidence": "Changed test files: none"
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "failed": 0,
+    "total": 3,
+    "pass_rate": 1
+  },
+  "execution_metrics": {
+    "tool_calls": {
+      "Skill": 1,
+      "Bash": 3
+    },
+    "total_tool_calls": 4,
+    "skill_triggered": false
+  },
+  "timing": {
+    "executor_duration_seconds": 12.3,
+    "total_duration_seconds": 12.3
+  }
+}

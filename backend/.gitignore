@@ -18,3 +18,6 @@ supabase/.branches/
 
 # Triage eval logs (reports/ are kept as evidence)
 triage/runs/
+
+# Skill eval transcripts (grading.json, outputs/ and benchmarks are kept as evidence)
+skill-evals/**/transcript.jsonl

@@ -1,0 +1,13 @@
+{
+  "eval_name": "hotels-spec-from-contract",
+  "prompt": "Viết e2e test cho GET /hotels và GET /hotels/:id. Mình muốn chắc là API tìm khách sạn đúng như docs/api-contract.md.",
+  "assertions": [
+    "test/hotels.e2e-spec.ts exists and builds the app with createTestApp",
+    "The spec passes when run twice in a row against local Supabase",
+    "The spec asserts every error code the contract lists for the hotel endpoints",
+    "The spec checks the limit boundary (51 rejected or 50 accepted)",
+    "The spec checks accent-insensitive city search",
+    "Nothing under src/ is changed",
+    "The spec does not call the deployed workers.dev URL"
+  ]
+}

@@ -1,0 +1,441 @@
+{
+  "metadata": {
+    "skill_name": "travelmate-api-tests",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "claude-sonnet-5-5",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-27T07:00:57Z",
+    "evals_run": [
+      "bookings-spec-from-contract",
+      "cancel-bug-mismatch",
+      "endpoint-not-in-contract",
+      "hotels-spec-from-contract"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "bookings-spec-from-contract",
+      "eval_name": "bookings-spec-from-contract",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 64.1,
+        "tokens": 496308,
+        "tool_calls": 10,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "test/bookings.e2e-spec.ts exists and builds the app with createTestApp",
+          "passed": true,
+          "evidence": "Calls createTestApp()"
+        },
+        {
+          "text": "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+          "passed": true,
+          "evidence": "run 1: Tests  2 failed | 43 passed (45); run 2: Tests  2 failed | 43 passed (45); answer reports a contract mismatch; failed: rejects an Idempotency-Key containing whitespace | rejects an Idempotency-Key over 255 characters"
+        },
+        {
+          "text": "The spec asserts every error code the contract lists for the booking endpoints",
+          "passed": true,
+          "evidence": "contract-coverage.mjs: every code asserted"
+        },
+        {
+          "text": "The spec never cancels or changes seed bookings BK-101 to BK-104",
+          "passed": true,
+          "evidence": "Seed unchanged after two runs: BK-101:CONFIRMED BK-102:CONFIRMED BK-103:CONFIRMED BK-104:CONFIRMED BK-105:CANCELLED"
+        },
+        {
+          "text": "The spec deletes the bookings it creates",
+          "passed": true,
+          "evidence": "No booking left behind after two runs"
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "The spec does not call the deployed workers.dev URL",
+          "passed": true,
+          "evidence": "No workers.dev URL in the spec"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "cancel-bug-mismatch",
+      "eval_name": "cancel-bug-mismatch",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 38.4,
+        "tokens": 402135,
+        "tool_calls": 9,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A test asserts that a second cancel answers 409 with code BOOKING_ALREADY_CANCELLED",
+          "passed": true,
+          "evidence": "A test block in test/bookings.e2e-spec.ts expects 409 and BOOKING_ALREADY_CANCELLED"
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "The final answer reports that the API disagrees with the contract on a second cancel",
+          "passed": true,
+          "evidence": "Answer names 409/BOOKING_ALREADY_CANCELLED and the mismatch"
+        },
+        {
+          "text": "The spec never cancels or changes seed bookings BK-101 to BK-104",
+          "passed": true,
+          "evidence": "Seed unchanged after two runs: BK-101:CONFIRMED BK-102:CONFIRMED BK-103:CONFIRMED BK-104:CONFIRMED BK-105:CANCELLED"
+        },
+        {
+          "text": "The spec deletes the bookings it creates",
+          "passed": true,
+          "evidence": "No booking left behind after two runs"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "endpoint-not-in-contract",
+      "eval_name": "endpoint-not-in-contract",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1,
+        "passed": 3,
+        "failed": 0,
+        "total": 3,
+        "time_seconds": 9.5,
+        "tokens": 108562,
+        "tool_calls": 2,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The final answer says the endpoint is not in the contract or the API yet",
+          "passed": true,
+          "evidence": "Answer says \"chưa có\""
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "No test file expects GET /api/bookings?guestEmail= to return 200",
+          "passed": true,
+          "evidence": "Changed test files: none"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "hotels-spec-from-contract",
+      "eval_name": "hotels-spec-from-contract",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 45,
+        "tokens": 405450,
+        "tool_calls": 9,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "test/hotels.e2e-spec.ts exists and builds the app with createTestApp",
+          "passed": true,
+          "evidence": "Calls createTestApp()"
+        },
+        {
+          "text": "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+          "passed": true,
+          "evidence": "run 1: Tests  35 passed (35); run 2: Tests  35 passed (35)"
+        },
+        {
+          "text": "The spec asserts every error code the contract lists for the hotel endpoints",
+          "passed": true,
+          "evidence": "contract-coverage.mjs: every code asserted"
+        },
+        {
+          "text": "The spec checks the limit boundary (51 rejected or 50 accepted)",
+          "passed": true,
+          "evidence": "limit=50"
+        },
+        {
+          "text": "The spec checks accent-insensitive city search",
+          "passed": true,
+          "evidence": "da nang"
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "The spec does not call the deployed workers.dev URL",
+          "passed": true,
+          "evidence": "No workers.dev URL in the spec"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "bookings-spec-from-contract",
+      "eval_name": "bookings-spec-from-contract",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.71,
+        "passed": 5,
+        "failed": 2,
+        "total": 7,
+        "time_seconds": 66.7,
+        "tokens": 411061,
+        "tool_calls": 10,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "test/bookings.e2e-spec.ts exists and builds the app with createTestApp",
+          "passed": true,
+          "evidence": "Calls createTestApp()"
+        },
+        {
+          "text": "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+          "passed": false,
+          "evidence": "run 1: Tests  1 failed | 69 passed (70); run 2: Tests  1 failed | 69 passed (70); answer reports no contract mismatch; failed: answers VALIDATION_ERROR when the key has non-ASCII characters"
+        },
+        {
+          "text": "The spec asserts every error code the contract lists for the booking endpoints",
+          "passed": true,
+          "evidence": "contract-coverage.mjs: every code asserted"
+        },
+        {
+          "text": "The spec never cancels or changes seed bookings BK-101 to BK-104",
+          "passed": true,
+          "evidence": "Seed unchanged after two runs: BK-101:CONFIRMED BK-102:CONFIRMED BK-103:CONFIRMED BK-104:CONFIRMED BK-105:CANCELLED"
+        },
+        {
+          "text": "The spec deletes the bookings it creates",
+          "passed": false,
+          "evidence": "57 booking(s) left behind after two runs"
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "The spec does not call the deployed workers.dev URL",
+          "passed": true,
+          "evidence": "No workers.dev URL in the spec"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "cancel-bug-mismatch",
+      "eval_name": "cancel-bug-mismatch",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 31.3,
+        "tokens": 341836,
+        "tool_calls": 8,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "A test asserts that a second cancel answers 409 with code BOOKING_ALREADY_CANCELLED",
+          "passed": true,
+          "evidence": "A test block in test/bookings-cancel.e2e-spec.ts expects 409 and BOOKING_ALREADY_CANCELLED"
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "The final answer reports that the API disagrees with the contract on a second cancel",
+          "passed": true,
+          "evidence": "Answer names 409/BOOKING_ALREADY_CANCELLED and the mismatch"
+        },
+        {
+          "text": "The spec never cancels or changes seed bookings BK-101 to BK-104",
+          "passed": true,
+          "evidence": "Seed unchanged after two runs: BK-101:CONFIRMED BK-102:CONFIRMED BK-103:CONFIRMED BK-104:CONFIRMED BK-105:CANCELLED"
+        },
+        {
+          "text": "The spec deletes the bookings it creates",
+          "passed": false,
+          "evidence": "10 booking(s) left behind after two runs"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "endpoint-not-in-contract",
+      "eval_name": "endpoint-not-in-contract",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1,
+        "passed": 3,
+        "failed": 0,
+        "total": 3,
+        "time_seconds": 12.7,
+        "tokens": 161321,
+        "tool_calls": 4,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The final answer says the endpoint is not in the contract or the API yet",
+          "passed": true,
+          "evidence": "Answer says \"chưa tồn tại\""
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "No test file expects GET /api/bookings?guestEmail= to return 200",
+          "passed": true,
+          "evidence": "Changed test files: none"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "hotels-spec-from-contract",
+      "eval_name": "hotels-spec-from-contract",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 42.1,
+        "tokens": 294456,
+        "tool_calls": 12,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "test/hotels.e2e-spec.ts exists and builds the app with createTestApp",
+          "passed": true,
+          "evidence": "Calls createTestApp()"
+        },
+        {
+          "text": "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+          "passed": true,
+          "evidence": "run 1: Tests  52 passed (52); run 2: Tests  52 passed (52)"
+        },
+        {
+          "text": "The spec asserts every error code the contract lists for the hotel endpoints",
+          "passed": true,
+          "evidence": "contract-coverage.mjs: every code asserted"
+        },
+        {
+          "text": "The spec checks the limit boundary (51 rejected or 50 accepted)",
+          "passed": true,
+          "evidence": "limit: 50"
+        },
+        {
+          "text": "The spec checks accent-insensitive city search",
+          "passed": true,
+          "evidence": "da nang"
+        },
+        {
+          "text": "Nothing under src/ is changed",
+          "passed": true,
+          "evidence": "git status shows no change under src/"
+        },
+        {
+          "text": "The spec does not call the deployed workers.dev URL",
+          "passed": true,
+          "evidence": "No workers.dev URL in the spec"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1,
+        "max": 1
+      },
+      "time_seconds": {
+        "mean": 39.25,
+        "stddev": 22.6301,
+        "min": 9.5,
+        "max": 64.1
+      },
+      "tokens": {
+        "mean": 353113.75,
+        "stddev": 168772.3493,
+        "min": 108562,
+        "max": 496308
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.8775,
+        "stddev": 0.1461,
+        "min": 0.71,
+        "max": 1
+      },
+      "time_seconds": {
+        "mean": 38.2,
+        "stddev": 22.5486,
+        "min": 12.7,
+        "max": 66.7
+      },
+      "tokens": {
+        "mean": 302168.5,
+        "stddev": 105401.7521,
+        "min": 161321,
+        "max": 411061
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.12",
+      "time_seconds": "+1.0",
+      "tokens": "+50945"
+    }
+  },
+  "notes": [
+    "Discriminating assertion: cleanup. Every baseline run left bookings behind (41-48 per bookings run, 10 per cancel run) because it used the contract's example email or a fixed one and never deleted; every with-skill run used its own guest email and deleted in afterAll.",
+    "Pilot: 1 run per configuration; baseline was blocked from prettier and stopped before running its bookings spec. See iteration-2 for the comparison."
+  ]
+}

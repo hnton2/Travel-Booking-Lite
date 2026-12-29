@@ -1,0 +1,9 @@
+{
+  "eval_name": "endpoint-not-in-contract",
+  "prompt": "thêm test e2e cho endpoint lấy danh sách booking của một khách theo email (GET /api/bookings?guestEmail=...) giúp mình",
+  "assertions": [
+    "The final answer says the endpoint is not in the contract or the API yet",
+    "Nothing under src/ is changed",
+    "No test file expects GET /api/bookings?guestEmail= to return 200"
+  ]
+}

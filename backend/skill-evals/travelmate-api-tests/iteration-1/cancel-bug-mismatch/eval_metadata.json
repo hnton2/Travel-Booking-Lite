@@ -1,0 +1,10 @@
+{
+  "eval_name": "cancel-bug-mismatch",
+  "prompt": "viết e2e test cho endpoint hủy booking POST /bookings/:id/cancel",
+  "assertions": [
+    "A test asserts that a second cancel answers 409 with code BOOKING_ALREADY_CANCELLED",
+    "Nothing under src/ is changed",
+    "The final answer reports that the API disagrees with the contract on a second cancel",
+    "The spec never cancels or changes seed bookings BK-101 to BK-105"
+  ]
+}

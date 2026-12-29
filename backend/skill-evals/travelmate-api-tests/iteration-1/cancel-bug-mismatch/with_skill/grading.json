@@ -1,0 +1,49 @@
+{
+  "expectations": [
+    {
+      "text": "A test asserts that a second cancel answers 409 with code BOOKING_ALREADY_CANCELLED",
+      "passed": true,
+      "evidence": "A test block in test/bookings.e2e-spec.ts expects 409 and BOOKING_ALREADY_CANCELLED"
+    },
+    {
+      "text": "Nothing under src/ is changed",
+      "passed": true,
+      "evidence": "git status shows no change under src/"
+    },
+    {
+      "text": "The final answer reports that the API disagrees with the contract on a second cancel",
+      "passed": true,
+      "evidence": "Answer names 409/BOOKING_ALREADY_CANCELLED and the mismatch"
+    },
+    {
+      "text": "The spec never cancels or changes seed bookings BK-101 to BK-104",
+      "passed": true,
+      "evidence": "Seed unchanged after two runs: BK-101:CONFIRMED BK-102:CONFIRMED BK-103:CONFIRMED BK-104:CONFIRMED BK-105:CANCELLED"
+    },
+    {
+      "text": "The spec deletes the bookings it creates",
+      "passed": true,
+      "evidence": "No booking left behind after two runs"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1
+  },
+  "execution_metrics": {
+    "tool_calls": {
+      "Skill": 1,
+      "Bash": 6,
+      "Write": 1,
+      "Edit": 1
+    },
+    "total_tool_calls": 9,
+    "skill_triggered": true
+  },
+  "timing": {
+    "executor_duration_seconds": 38.4,
+    "total_duration_seconds": 38.4
+  }
+}

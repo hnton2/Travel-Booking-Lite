@@ -1,0 +1,386 @@
+diff --git a/test/bookings.e2e-spec.ts b/test/bookings.e2e-spec.ts
+new file mode 100644
+index 0000000..4a2c232
+--- /dev/null
++++ b/test/bookings.e2e-spec.ts
+@@ -0,0 +1,380 @@
++import { randomUUID } from 'node:crypto';
++import type { INestApplication } from '@nestjs/common';
++import request from 'supertest';
++import type { App } from 'supertest/types.js';
++import { SUPABASE, type Supabase } from '../src/supabase/supabase.module.js';
++import { createTestApp } from './create-test-app.js';
++
++// Runs against the seeded local Supabase: npm run db:start first.
++const GUEST_EMAIL = `e2e-${randomUUID()}@example.com`;
++
++const STAY = { checkIn: '2099-02-27', checkOut: '2099-03-02' }; // 3 nights
++
++describe('Bookings (e2e)', () => {
++  let app: INestApplication<App>;
++  let supabase: Supabase;
++
++  beforeAll(async () => {
++    app = await createTestApp();
++    supabase = app.get<Supabase>(SUPABASE);
++  });
++
++  afterAll(async () => {
++    await supabase
++      .from('bookings')
++      .delete()
++      .eq('guest_email', GUEST_EMAIL)
++      .throwOnError();
++    await app.close();
++  });
++
++  const http = () => request(app.getHttpServer());
++
++  const payload = (overrides: Record<string, unknown> = {}) => ({
++    hotelId: 'HT-001',
++    ...STAY,
++    guestName: 'Nguyễn Văn An',
++    guestEmail: GUEST_EMAIL,
++    ...overrides,
++  });
++
++  const book = (
++    body: Record<string, unknown> = payload(),
++    key: string | null = randomUUID(),
++  ) => {
++    const req = http().post('/api/bookings');
++    if (key !== null) req.set('Idempotency-Key', key);
++    return req.send(body);
++  };
++
++  const createBooking = async (overrides: Record<string, unknown> = {}) => {
++    const { body } = await book(payload(overrides)).expect(201);
++    return body as { id: string };
++  };
++
++  describe('POST /bookings', () => {
++    it('creates a booking with the full contract shape and a locked price', async () => {
++      const { body } = await book().expect(201);
++      expect(body).toEqual({
++        id: expect.stringMatching(/^BK-\d{4,}$/),
++        status: 'CONFIRMED',
++        hotel: { id: 'HT-001', name: 'Sea View', city: 'Đà Nẵng' },
++        ...STAY,
++        nights: 3,
++        pricePerNight: 950000,
++        totalPrice: 2850000,
++        guestName: 'Nguyễn Văn An',
++        guestEmail: GUEST_EMAIL,
++        createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
++        cancelledAt: null,
++      });
++    });
++
++    it('trims guestName and lowercases guestEmail', async () => {
++      const { body } = await book(
++        payload({
++          guestName: '  Trần Thị Bình  ',
++          guestEmail: GUEST_EMAIL.toUpperCase(),
++        }),
++      ).expect(201);
++      expect(body.guestName).toBe('Trần Thị Bình');
++      expect(body.guestEmail).toBe(GUEST_EMAIL);
++    });
++
++    it('accepts a 100-character guestName and one-night stay', async () => {
++      const { body } = await book(
++        payload({
++          guestName: 'a'.repeat(100),
++          checkIn: '2099-02-27',
++          checkOut: '2099-02-28',
++        }),
++      ).expect(201);
++      expect(body.nights).toBe(1);
++      expect(body.totalPrice).toBe(950000);
++    });
++
++    describe('VALIDATION_ERROR', () => {
++      const expectValidation = async (
++        body: Record<string, unknown>,
++        key: string | null = randomUUID(),
++      ) => {
++        const res = await book(body, key).expect(400);
++        expect(res.body).toMatchObject({
++          statusCode: 400,
++          code: 'VALIDATION_ERROR',
++        });
++        expect(res.body.details).toEqual(expect.any(Array));
++        expect(res.body.details.length).toBeGreaterThan(0);
++      };
++
++      it.each(['hotelId', 'checkIn', 'checkOut', 'guestName', 'guestEmail'])(
++        'rejects a missing %s',
++        async (field) => {
++          const body = payload();
++          delete (body as Record<string, unknown>)[field];
++          await expectValidation(body);
++        },
++      );
++
++      it('rejects an unknown field such as a price', async () => {
++        await expectValidation(payload({ totalPrice: 1 }));
++      });
++
++      it.each([
++        ['an invalid email', { guestEmail: 'not-an-email' }],
++        ['an empty guestName', { guestName: '' }],
++        ['a whitespace-only guestName', { guestName: '   ' }],
++        ['a 101-character guestName', { guestName: 'a'.repeat(101) }],
++        ['a non-string hotelId', { hotelId: 1 }],
++        ['a wrongly formatted checkIn', { checkIn: '27/02/2099' }],
++        ['a checkIn that does not exist', { checkIn: '2099-02-30' }],
++        ['a checkOut that does not exist', { checkOut: '2099-02-30' }],
++      ])('rejects %s', async (_name, overrides) => {
++        await expectValidation(payload(overrides));
++      });
++
++      it.each(['has space', 'a'.repeat(256), 'khóa-không-ascii'])(
++        'rejects a malformed Idempotency-Key (%s)',
++        async (key) => {
++          const res = await book(payload(), key);
++          expect(res.status).toBe(400);
++          expect(res.body.code).toBe('VALIDATION_ERROR');
++        },
++      );
++    });
++
++    describe('INVALID_STAY_DATES', () => {
++      it('rejects a check-in before today', async () => {
++        const { body } = await book(
++          payload({ checkIn: '2020-01-01', checkOut: '2020-01-03' }),
++        ).expect(400);
++        expect(body).toMatchObject({
++          statusCode: 400,
++          code: 'INVALID_STAY_DATES',
++        });
++        expect(body.details).toHaveLength(1);
++      });
++
++      it('rejects a check-out equal to check-in', async () => {
++        const { body } = await book(
++          payload({ checkIn: STAY.checkIn, checkOut: STAY.checkIn }),
++        ).expect(400);
++        expect(body).toMatchObject({ code: 'INVALID_STAY_DATES' });
++        expect(body.details).toHaveLength(1);
++      });
++
++      it('rejects a check-out before check-in', async () => {
++        const { body } = await book(
++          payload({ checkIn: '2099-03-02', checkOut: '2099-02-27' }),
++        ).expect(400);
++        expect(body).toMatchObject({ code: 'INVALID_STAY_DATES' });
++      });
++
++      it('lists both problems when both rules are broken', async () => {
++        const { body } = await book(
++          payload({ checkIn: '2020-01-03', checkOut: '2020-01-01' }),
++        ).expect(400);
++        expect(body.code).toBe('INVALID_STAY_DATES');
++        expect(body.details).toHaveLength(2);
++      });
++    });
++
++    it('answers HOTEL_NOT_FOUND for an unknown hotel', async () => {
++      const { body } = await book(payload({ hotelId: 'HT-999' })).expect(404);
++      expect(body).toMatchObject({ statusCode: 404, code: 'HOTEL_NOT_FOUND' });
++    });
++
++    it('answers BAD_REQUEST when the body is not valid JSON', async () => {
++      const { body } = await http()
++        .post('/api/bookings')
++        .set('Idempotency-Key', randomUUID())
++        .set('Content-Type', 'application/json')
++        .send('{"hotelId": ')
++        .expect(400);
++      expect(body).toMatchObject({ statusCode: 400, code: 'BAD_REQUEST' });
++    });
++
++    it('answers NOT_FOUND for a wrong method on a known path', async () => {
++      const { body } = await http().delete('/api/bookings').expect(404);
++      expect(body).toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
++    });
++
++    describe('Idempotency-Key', () => {
++      it('answers IDEMPOTENCY_KEY_REQUIRED when the header is missing', async () => {
++        const { body } = await book(payload(), null).expect(400);
++        expect(body).toMatchObject({
++          statusCode: 400,
++          code: 'IDEMPOTENCY_KEY_REQUIRED',
++        });
++      });
++
++      it('creates a new booking for a key never used', async () => {
++        const first = await createBooking();
++        const second = await createBooking();
++        expect(second.id).not.toBe(first.id);
++      });
++
++      it('returns the same booking when the key and body are repeated', async () => {
++        const key = randomUUID();
++        const first = await book(payload(), key).expect(201);
++        const again = await book(payload(), key).expect(201);
++        expect(again.body).toEqual(first.body);
++      });
++
++      it('answers IDEMPOTENCY_KEY_REUSED when the key is reused with a different body', async () => {
++        const key = randomUUID();
++        await book(payload(), key).expect(201);
++        const { body } = await book(
++          payload({ checkOut: '2099-03-05' }),
++          key,
++        ).expect(422);
++        expect(body).toMatchObject({
++          statusCode: 422,
++          code: 'IDEMPOTENCY_KEY_REUSED',
++        });
++      });
++
++      it('returns the current CANCELLED state when a cancelled booking is retried', async () => {
++        const key = randomUUID();
++        const created = await book(payload(), key).expect(201);
++        await http()
++          .post(`/api/bookings/${created.body.id}/cancel`)
++          .expect(200);
++        const { body } = await book(payload(), key).expect(201);
++        expect(body.id).toBe(created.body.id);
++        expect(body.status).toBe('CANCELLED');
++        expect(body.cancelledAt).not.toBeNull();
++      });
++
++      it('creates only one booking for simultaneous requests with the same key', async () => {
++        const key = randomUUID();
++        const responses = await Promise.all(
++          Array.from({ length: 5 }, () => book(payload(), key)),
++        );
++        for (const res of responses) expect(res.status).toBe(201);
++        expect(new Set(responses.map((res) => res.body.id)).size).toBe(1);
++
++        const { count } = await supabase
++          .from('bookings')
++          .select('*', { count: 'exact', head: true })
++          .eq('id', responses[0].body.id)
++          .throwOnError();
++        expect(count).toBe(1);
++      });
++    });
++  });
++
++  describe('GET /bookings/{id}', () => {
++    it('returns a booking just created, in the full contract shape', async () => {
++      const created = await book().expect(201);
++      const { body } = await http()
++        .get(`/api/bookings/${created.body.id}`)
++        .expect(200);
++      expect(body).toEqual(created.body);
++    });
++
++    it('returns a seeded booking with the contract shape', async () => {
++      const { body } = await http().get('/api/bookings/BK-101').expect(200);
++      expect(body).toEqual({
++        id: 'BK-101',
++        status: 'CONFIRMED',
++        hotel: { id: 'HT-001', name: 'Sea View', city: 'Đà Nẵng' },
++        checkIn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
++        checkOut: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
++        nights: expect.any(Number),
++        pricePerNight: expect.any(Number),
++        totalPrice: expect.any(Number),
++        guestName: expect.any(String),
++        guestEmail: 'an@example.com',
++        createdAt: expect.any(String),
++        cancelledAt: null,
++      });
++      expect(body.totalPrice).toBe(body.pricePerNight * body.nights);
++    });
++
++    it('returns a cancelled seeded booking with a cancelledAt timestamp', async () => {
++      const { body } = await http().get('/api/bookings/BK-105').expect(200);
++      expect(body.status).toBe('CANCELLED');
++      expect(body.cancelledAt).toEqual(expect.any(String));
++    });
++
++    it('answers BOOKING_NOT_FOUND for an unknown id', async () => {
++      const { body } = await http().get('/api/bookings/BK-999').expect(404);
++      expect(body).toMatchObject({
++        statusCode: 404,
++        code: 'BOOKING_NOT_FOUND',
++      });
++    });
++  });
++
++  describe('POST /bookings/{id}/cancel', () => {
++    it('cancels a CONFIRMED booking and returns it with cancelledAt set', async () => {
++      const created = await book().expect(201);
++      const { body } = await http()
++        .post(`/api/bookings/${created.body.id}/cancel`)
++        .expect(200);
++      expect(body).toEqual({
++        ...created.body,
++        status: 'CANCELLED',
++        cancelledAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
++      });
++    });
++
++    it('persists the cancellation for later reads', async () => {
++      const { id } = await createBooking();
++      await http().post(`/api/bookings/${id}/cancel`).expect(200);
++      const { body } = await http().get(`/api/bookings/${id}`).expect(200);
++      expect(body.status).toBe('CANCELLED');
++      expect(body.cancelledAt).not.toBeNull();
++    });
++
++    it('answers BOOKING_ALREADY_CANCELLED when cancelling twice', async () => {
++      const { id } = await createBooking();
++      await http().post(`/api/bookings/${id}/cancel`).expect(200);
++      const { body } = await http()
++        .post(`/api/bookings/${id}/cancel`)
++        .expect(409);
++      expect(body).toMatchObject({
++        statusCode: 409,
++        code: 'BOOKING_ALREADY_CANCELLED',
++      });
++    });
++
++    it('answers BOOKING_ALREADY_CANCELLED for the seeded cancelled booking', async () => {
++      const { body } = await http()
++        .post('/api/bookings/BK-105/cancel')
++        .expect(409);
++      expect(body.code).toBe('BOOKING_ALREADY_CANCELLED');
++    });
++
++    it('answers BOOKING_NOT_FOUND for an unknown id', async () => {
++      const { body } = await http()
++        .post('/api/bookings/BK-999/cancel')
++        .expect(404);
++      expect(body).toMatchObject({
++        statusCode: 404,
++        code: 'BOOKING_NOT_FOUND',
++      });
++    });
++
++    it('lets exactly one of two simultaneous cancels win', async () => {
++      const { id } = await createBooking();
++      const responses = await Promise.all([
++        http().post(`/api/bookings/${id}/cancel`),
++        http().post(`/api/bookings/${id}/cancel`),
++      ]);
++      expect(responses.map((res) => res.status).sort()).toEqual([200, 409]);
++      const loser = responses.find((res) => res.status === 409)!;
++      expect(loser.body.code).toBe('BOOKING_ALREADY_CANCELLED');
++    });
++
++    it('keeps the locked price after cancelling', async () => {
++      const created = await book().expect(201);
++      const { body } = await http()
++        .post(`/api/bookings/${created.body.id}/cancel`)
++        .expect(200);
++      expect(body.pricePerNight).toBe(created.body.pricePerNight);
++      expect(body.totalPrice).toBe(created.body.totalPrice);
++    });
++  });
++});

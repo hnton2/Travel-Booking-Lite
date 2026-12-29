@@ -1,0 +1,235 @@
+{
+  "summary": {
+    "model": "sonnet",
+    "runs_per_query": 3,
+    "queries": 24,
+    "passed": 24,
+    "precision": 1,
+    "recall": 1,
+    "confusion": {
+      "tp": 12,
+      "fn": 0,
+      "fp": 0,
+      "tn": 12
+    },
+    "description": "Writes and runs end-to-end tests for the TravelMate HTTP API (GET /hotels, GET /hotels/{id}, POST /bookings, GET /bookings/{id}, POST /bookings/{id}/cancel), deriving every case from docs/api-contract.md and running them against the local Supabase stack. Use it whenever someone asks to write, add, extend or fix e2e, API or contract tests for these endpoints, to check that the API still matches the contract, or to cover a new error code, even when they only say \"viết test cho API booking\", \"test endpoint hủy phòng\" or \"kiểm tra API có đúng contract không\". Not for unit tests of a single service, the triage/ prompt script, the MCP server, or general questions about Vitest or Nest testing (nestjs-testing covers those)."
+  },
+  "results": [
+    {
+      "query": "viết e2e test cho endpoint hủy booking giúp mình, nhớ có case hủy 2 lần",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "Mình vừa chỉnh GET /hotels/:id trả HOTEL_NOT_FOUND khi sai mã, thêm test e2e cho nó đi",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "check xem API booking hiện tại còn khớp với docs/api-contract.md không, viết test để chứng minh",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "file test/hotels.e2e-spec.ts còn thiếu case limit=50 và minPrice bằng đúng giá, bổ sung giúp",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "can you add e2e coverage for the Idempotency-Key rules on POST /bookings? reusing a key with a different body should be a 422",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "test e2e cho api tìm khách sạn theo thành phố gõ không dấu, kiểu 'da nang' với 'ha noi'",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "sau khi refactor BookingsService.cancel mình sợ hỏng hành vi trả 409, viết test e2e để giữ nó lại",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "viet test cho POST /api/bookings: thieu header idempotency, ngay checkin trong qua khu, email sai dinh dang",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "Write contract tests for the TravelMate hotels and bookings endpoints and run them locally",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "e2e test cho GET /bookings/{id}: mã không tồn tại thì 404 BOOKING_NOT_FOUND, còn mã đúng thì trả đúng shape booking",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "mentor muốn bằng chứng API chạy đúng contract, viết bộ test e2e cho cả 5 endpoint rồi chạy thử",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "test/bookings.e2e-spec.ts đang fail ở case retry đồng thời cùng Idempotency-Key, xem sửa test giúp mình",
+      "should_trigger": true,
+      "triggers": 3,
+      "runs": 3,
+      "trigger_rate": 1,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "viết unit test cho hàm trong src/hotels/normalize-search.ts, mock hết không cần database",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "chạy npm run triage -- eval với model sonnet rồi tóm tắt báo cáo giúp mình",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "thêm test cho MCP server: tool get_booking phải trả lỗi rõ ràng khi booking không tồn tại",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "cập nhật docs/api-contract.md: thêm mục GET /health trả về { status: 'ok' }",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "trong NestJS 12 dùng overrideProvider để mock một provider trong Test.createTestingModule thế nào? giải thích ngắn",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": ["nestjs-testing"]
+    },
+    {
+      "query": "thêm endpoint GET /bookings?guestEmail= để lấy danh sách booking của một khách",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": ["nestjs-feature"]
+    },
+    {
+      "query": "deploy bản mới lên Cloudflare rồi curl thử /api/hotels?city=da nang xem có chạy không",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "giải thích giúp mình Idempotency-Key trong POST /bookings hoạt động thế nào, nhất là khi 2 request tới cùng lúc",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "viết test Playwright cho trang đặt phòng bên frontend Next.js",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "ValidationPipe đang trả message tiếng Anh cho lỗi VALIDATION_ERROR, đổi sang tiếng Việt giúp",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": ["nestjs-feature"]
+    },
+    {
+      "query": "load test API /hotels bằng k6 xem chịu được bao nhiêu request mỗi giây",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    },
+    {
+      "query": "npm run db:start báo lỗi docker không kết nối được, sửa giúp mình",
+      "should_trigger": false,
+      "triggers": 0,
+      "runs": 3,
+      "trigger_rate": 0,
+      "pass": true,
+      "other_skills": []
+    }
+  ]
+}

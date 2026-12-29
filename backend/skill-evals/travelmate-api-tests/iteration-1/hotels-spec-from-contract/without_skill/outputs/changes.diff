@@ -1,0 +1,300 @@
+diff --git a/test/hotels.e2e-spec.ts b/test/hotels.e2e-spec.ts
+new file mode 100644
+index 0000000..ac08a21
+--- /dev/null
++++ b/test/hotels.e2e-spec.ts
+@@ -0,0 +1,294 @@
++import type { INestApplication } from '@nestjs/common';
++import request from 'supertest';
++import type { App } from 'supertest/types.js';
++import { createTestApp } from './create-test-app.js';
++
++// Expected values come from docs/api-contract.md and supabase/seed.sql.
++const SEA_VIEW = {
++  id: 'HT-001',
++  name: 'Sea View',
++  city: 'Đà Nẵng',
++  address: '12 Võ Nguyên Giáp, Sơn Trà',
++  description: 'Khách sạn sát biển Mỹ Khê, phòng có ban công nhìn ra biển.',
++  pricePerNight: 950000,
++  rating: 4.5,
++  amenities: ['wifi', 'pool', 'breakfast'],
++};
++
++// The whole seed, cheapest first, ties broken by id.
++const SEEDED_IDS_BY_PRICE = [
++  'HT-007', // 320000
++  'HT-004', // 550000
++  'HT-009', // 720000
++  'HT-002', // 780000
++  'HT-008', // 890000
++  'HT-001', // 950000
++  'HT-006', // 1250000
++  'HT-003', // 1650000
++  'HT-005', // 1800000
++  'HT-010', // 2900000
++];
++
++const hotelShape = {
++  id: expect.stringMatching(/^HT-\d+$/),
++  name: expect.any(String),
++  city: expect.any(String),
++  address: expect.any(String),
++  description: expect.any(String),
++  pricePerNight: expect.any(Number),
++  rating: expect.toSatisfy(
++    (v: unknown) => v === null || (typeof v === 'number' && v >= 0 && v <= 5),
++  ),
++  amenities: expect.any(Array),
++};
++
++describe('Hotels (e2e)', () => {
++  let app: INestApplication<App>;
++
++  beforeAll(async () => {
++    app = await createTestApp();
++  });
++
++  afterAll(async () => {
++    await app.close();
++  });
++
++  const list = (query: Record<string, string | number> | string = {}) =>
++    request(app.getHttpServer()).get('/api/hotels').query(query);
++  const get = (id: string) =>
++    request(app.getHttpServer()).get(`/api/hotels/${encodeURIComponent(id)}`);
++  const ids = (items: { id: string }[]) => items.map((h) => h.id);
++
++  describe('GET /hotels', () => {
++    it('returns every hotel, cheapest first, with the contract shape', async () => {
++      const { body } = await list().expect(200);
++      expect(body.total).toBe(SEEDED_IDS_BY_PRICE.length);
++      expect(ids(body.items)).toEqual(SEEDED_IDS_BY_PRICE);
++      for (const item of body.items) {
++        expect(item).toEqual(hotelShape);
++        expect(Number.isInteger(item.pricePerNight)).toBe(true);
++      }
++      const prices: number[] = body.items.map(
++        (h: { pricePerNight: number }) => h.pricePerNight,
++      );
++      expect(prices).toEqual([...prices].sort((a, b) => a - b));
++    });
++
++    it('returns a hotel with exactly the documented fields', async () => {
++      const { body } = await list({ city: 'Hội An' }).expect(200);
++      expect(Object.keys(body)).toEqual(
++        expect.arrayContaining(['items', 'total']),
++      );
++      expect(Object.keys(body.items[0]).sort()).toEqual(
++        [
++          'address',
++          'amenities',
++          'city',
++          'description',
++          'id',
++          'name',
++          'pricePerNight',
++          'rating',
++        ].sort(),
++      );
++    });
++
++    it('matches the contract example: da nang under 1,000,000', async () => {
++      const { body } = await list('city=da%20nang&maxPrice=1000000').expect(200);
++      expect(body.total).toBe(2);
++      expect(body.items).toHaveLength(2);
++      expect(body.items[0]).toEqual({
++        id: 'HT-002',
++        name: 'Han River',
++        city: 'Đà Nẵng',
++        address: '88 Bạch Đằng, Hải Châu',
++        description: 'Bên bờ sông Hàn, đi bộ tới cầu Rồng.',
++        pricePerNight: 780000,
++        rating: 4.2,
++        amenities: ['wifi', 'breakfast'],
++      });
++      expect(body.items[1]).toEqual(SEA_VIEW);
++    });
++
++    describe('city', () => {
++      const danang = ['HT-002', 'HT-001', 'HT-003'];
++
++      it.each(['da nang', 'Đà Nẵng', 'đà nẵng', 'DA NANG', 'nang', 'Nẵng'])(
++        'finds Đà Nẵng with "%s" (accent-insensitive, partial)',
++        async (city) => {
++          const { body } = await list({ city }).expect(200);
++          expect(ids(body.items)).toEqual(danang);
++          expect(body.total).toBe(3);
++        },
++      );
++
++      it('only returns hotels in the matching city', async () => {
++        const { body } = await list({ city: 'Hà Nội' }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-004', 'HT-005']);
++        for (const h of body.items) expect(h.city).toBe('Hà Nội');
++      });
++
++      it('matches "ho chi minh" against "TP. Hồ Chí Minh"', async () => {
++        const { body } = await list({ city: 'ho chi minh' }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-007', 'HT-006']);
++      });
++
++      it('returns an empty list with 200 when nothing matches', async () => {
++        const { body } = await list({ city: 'Atlantis' }).expect(200);
++        expect(body).toEqual({ items: [], total: 0 });
++      });
++
++      it('treats an empty city as no filter', async () => {
++        const { body } = await list('city=').expect(200);
++        expect(body.total).toBe(SEEDED_IDS_BY_PRICE.length);
++      });
++    });
++
++    describe('minPrice / maxPrice', () => {
++      it('includes a hotel priced exactly at minPrice', async () => {
++        const { body } = await list({ minPrice: 1650000 }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-003', 'HT-005', 'HT-010']);
++      });
++
++      it('includes a hotel priced exactly at maxPrice', async () => {
++        const { body } = await list({ maxPrice: 550000 }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-007', 'HT-004']);
++      });
++
++      it('supports a closed range', async () => {
++        const { body } = await list({
++          minPrice: 780000,
++          maxPrice: 950000,
++        }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-002', 'HT-008', 'HT-001']);
++        expect(body.total).toBe(3);
++      });
++
++      it('returns nothing when minPrice is above maxPrice', async () => {
++        const { body } = await list({
++          minPrice: 2000000,
++          maxPrice: 1000000,
++        }).expect(200);
++        expect(body).toEqual({ items: [], total: 0 });
++      });
++
++      it('accepts 0', async () => {
++        const { body } = await list({ minPrice: 0, maxPrice: 0 }).expect(200);
++        expect(body).toEqual({ items: [], total: 0 });
++      });
++
++      it('treats empty minPrice and maxPrice as no filter, not 0', async () => {
++        const { body } = await list('minPrice=&maxPrice=').expect(200);
++        expect(body.total).toBe(SEEDED_IDS_BY_PRICE.length);
++      });
++
++      it('combines with city', async () => {
++        const { body } = await list({
++          city: 'Đà Nẵng',
++          minPrice: 900000,
++        }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-001', 'HT-003']);
++      });
++    });
++
++    describe('limit', () => {
++      it('cuts the list but keeps total as the full match count', async () => {
++        const { body } = await list({ limit: 3 }).expect(200);
++        expect(ids(body.items)).toEqual(SEEDED_IDS_BY_PRICE.slice(0, 3));
++        expect(body.total).toBe(SEEDED_IDS_BY_PRICE.length);
++      });
++
++      it('accepts 1 and 50', async () => {
++        const one = await list({ limit: 1 }).expect(200);
++        expect(one.body.items).toHaveLength(1);
++        await list({ limit: 50 }).expect(200);
++      });
++
++      it('applies limit after filtering', async () => {
++        const { body } = await list({ city: 'Đà Nẵng', limit: 1 }).expect(200);
++        expect(ids(body.items)).toEqual(['HT-002']);
++        expect(body.total).toBe(3);
++      });
++
++      it('treats an empty limit as the default', async () => {
++        const { body } = await list('limit=').expect(200);
++        expect(body.total).toBe(SEEDED_IDS_BY_PRICE.length);
++        expect(body.items.length).toBeLessThanOrEqual(20);
++      });
++    });
++
++    describe('validation', () => {
++      it.each([
++        ['negative minPrice', { minPrice: -1 }],
++        ['negative maxPrice', { maxPrice: -1 }],
++        ['non-numeric minPrice', { minPrice: 'abc' }],
++        ['non-numeric maxPrice', { maxPrice: 'abc' }],
++        ['fractional minPrice', { minPrice: 100.5 }],
++        ['fractional maxPrice', { maxPrice: 100.5 }],
++        ['limit 0', { limit: 0 }],
++        ['limit 51', { limit: 51 }],
++        ['negative limit', { limit: -5 }],
++        ['fractional limit', { limit: 2.5 }],
++        ['non-numeric limit', { limit: 'ten' }],
++      ])('rejects %s with VALIDATION_ERROR', async (_, query) => {
++        const { body } = await list(query).expect(400);
++        expect(body).toEqual({
++          statusCode: 400,
++          code: 'VALIDATION_ERROR',
++          message: expect.any(String),
++          details: expect.arrayContaining([expect.any(String)]),
++        });
++      });
++    });
++  });
++
++  describe('GET /hotels/:id', () => {
++    it('returns one hotel in the documented shape', async () => {
++      const { body } = await get('HT-001').expect(200);
++      expect(body).toEqual(SEA_VIEW);
++    });
++
++    it('returns the same object that the list returns for that hotel', async () => {
++      const { body: listed } = await list({ city: 'Phú Quốc' }).expect(200);
++      expect(listed.items).toHaveLength(1);
++      const { body } = await get(listed.items[0].id).expect(200);
++      expect(body).toEqual(listed.items[0]);
++      expect(body.id).toBe('HT-010');
++    });
++
++    it.each(SEEDED_IDS_BY_PRICE)('returns %s', async (id) => {
++      const { body } = await get(id).expect(200);
++      expect(body).toEqual(hotelShape);
++      expect(body.id).toBe(id);
++      expect(Number.isInteger(body.pricePerNight)).toBe(true);
++    });
++
++    it('answers HOTEL_NOT_FOUND for an unknown id', async () => {
++      const { body } = await get('HT-999').expect(404);
++      expect(body).toEqual({
++        statusCode: 404,
++        code: 'HOTEL_NOT_FOUND',
++        message: expect.stringContaining('HT-999'),
++      });
++      expect(body).not.toHaveProperty('details');
++    });
++
++    it.each(['ht-001', '1', 'not-a-hotel'])(
++      'answers HOTEL_NOT_FOUND for "%s"',
++      async (id) => {
++        const { body } = await get(id).expect(404);
++        expect(body.code).toBe('HOTEL_NOT_FOUND');
++      },
++    );
++  });
++
++  describe('routing', () => {
++    it('answers NOT_FOUND for a wrong method', async () => {
++      const { body } = await request(app.getHttpServer())
++        .post('/api/hotels')
++        .send({})
++        .expect(404);
++      expect(body.code).toBe('NOT_FOUND');
++    });
++  });
++});

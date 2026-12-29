@@ -1,0 +1,9 @@
+{
+  "total_tokens": 496308,
+  "duration_ms": 64069,
+  "total_duration_seconds": 64.1,
+  "cost_usd": 0.3435362,
+  "num_turns": 12,
+  "exit_code": 0,
+  "model": "sonnet"
+}
