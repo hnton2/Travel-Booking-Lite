@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { SUPABASE, type Supabase } from '../src/supabase/supabase.module.js';
 import { createTestApp } from './create-test-app.js';
+import { deleteTestBookings } from './delete-test-bookings.js';
 
 const GUEST_EMAIL = `e2e-${randomUUID()}@example.com`;
 
@@ -25,11 +26,7 @@ describe('Bookings (e2e)', () => {
   });
 
   afterAll(async () => {
-    await supabase
-      .from('bookings')
-      .delete()
-      .eq('guest_email', GUEST_EMAIL)
-      .throwOnError();
+    await deleteTestBookings(app, GUEST_EMAIL);
     await app.close();
   });
 

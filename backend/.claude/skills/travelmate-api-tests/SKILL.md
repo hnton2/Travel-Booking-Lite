@@ -14,7 +14,8 @@ description: >-
 allowed-tools: Read Grep Glob Write Edit Bash(npx vitest run:*) Bash(node .claude/skills/travelmate-api-tests/scripts/contract-coverage.mjs:*)
 metadata:
   owner: hnton
-  version: 0.1.0
+  version: 0.2.0
+  review-by: 2027-03-31
 ---
 
 # TravelMate API tests
@@ -45,7 +46,7 @@ If the endpoint or behaviour asked about is not in the contract, stop and say so
 Write the list before any code; it becomes the coverage table in the report. For each endpoint:
 
 - The success path: status and the full body with `toEqual`, using the shapes in the contract.
-- Every error code on the endpoint's "Lỗi:" line: status and `code`, plus `details` for `VALIDATION_ERROR` and `INVALID_STAY_DATES`.
+- Every error code on the endpoint's "Lỗi:" line: status and `code`, plus a non-empty `details` for `VALIDATION_ERROR` and `INVALID_STAY_DATES`. One code can have several causes in different parts of the API (a body field, a query parameter, a header); assert `details` for each cause, because they are produced by different code.
 - Each rule in the endpoint's tables, at its boundary: price bounds are inclusive, `limit` accepts 1 and 50 and rejects 51, city matching ignores accents, an empty parameter means no filter.
 - Each stated behaviour: every row of the Idempotency-Key table, simultaneous requests, status moving only from `CONFIRMED` to `CANCELLED`.
 
@@ -56,8 +57,8 @@ Use one file per resource, `test/hotels.e2e-spec.ts` and `test/bookings.e2e-spec
 - Build the app with `createTestApp()` from `test/create-test-app.ts`. It refuses a non-local `SUPABASE_URL`. Never point tests at the deployed URL: they create and cancel real rows.
 - Assert `statusCode` and `code`, never the wording of `message`, which the contract says may change.
 - Seed rows are shared with other tests and with people using the local app. Read them, but never cancel or change `BK-101` to `BK-105`; create your own booking when a case needs one to cancel.
-- Give each file its own guest email and delete those bookings in `afterAll`. Use stay dates in 2099 so "not before today" never flips; for the past-date case use a fixed past date.
-- Send a fresh `Idempotency-Key` (`randomUUID()`) with every booking request unless the case is about reusing one.
+- Give each file its own guest email and delete those bookings in `afterAll` with `deleteTestBookings()` from `test/delete-test-bookings.ts`, never with a delete query of your own. Use stay dates in 2099 so "not before today" never flips; for the past-date case use a fixed past date.
+- Send a fresh `Idempotency-Key` (`randomUUID()`) with every booking request unless the case is about reusing one. A key the API accepts must never be a fixed string, even in the 255-character case.
 - Never assert the next booking id or a count of all bookings: other tests create bookings too. Match the id with `/^BK-\d{4,}$/`.
 
 ### 4. Run it twice

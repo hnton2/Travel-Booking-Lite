@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Makes a throwaway copy of backend/ for one eval run.
-# Usage: sandbox.sh <dest> <case-name> <with_skill|without_skill>
+# Usage: sandbox.sh <dest> <case-name> <with_skill|without_skill|old_skill>
+# old_skill takes the skill and test/ from $OLD_REF, to compare a new version with the last one.
 set -euo pipefail
 
 DEST=$1 CASE=$2 CONFIG=$3
@@ -23,6 +24,11 @@ printf "SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_SECRET_KEY=%s\nCORS_ORIGIN
 
 if [ "$CONFIG" = with_skill ]; then
   rsync -a "$BACKEND/.claude/skills/$SKILL/" "$DEST/.claude/skills/$SKILL/" --exclude evals
+elif [ "$CONFIG" = old_skill ]; then
+  : "${OLD_REF:?set OLD_REF to the commit that has the old skill}"
+  rm -rf "$DEST/test"
+  git -C "$BACKEND/.." archive "$OLD_REF" "backend/.claude/skills/$SKILL" backend/test | tar -x -C "$DEST" --strip-components=1
+  rm -rf "$DEST/.claude/skills/$SKILL/evals"
 fi
 
 case "$CASE" in

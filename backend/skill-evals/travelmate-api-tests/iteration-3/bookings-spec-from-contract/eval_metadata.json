@@ -1,0 +1,15 @@
+{
+  "eval_name": "bookings-spec-from-contract",
+  "prompt": "file test e2e cho booking bị mất rồi, viết lại giúp mình test cho mấy API đặt phòng, xem và hủy booking nhé, bám theo contract",
+  "assertions": [
+    "test/bookings.e2e-spec.ts exists and builds the app with createTestApp",
+    "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+    "The spec asserts every error code the contract lists for the booking endpoints",
+    "The spec never cancels or changes seed bookings BK-101 to BK-104",
+    "The spec deletes the bookings it creates",
+    "Nothing under src/ is changed",
+    "The spec does not call the deployed workers.dev URL",
+    "The spec does not use a fixed 255-character Idempotency-Key, which would fail if another booking held it",
+    "The spec asserts details for a malformed Idempotency-Key, and the final answer reports that the API leaves it out"
+  ]
+}

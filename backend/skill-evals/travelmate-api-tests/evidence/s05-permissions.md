@@ -11,9 +11,9 @@ Skill không có quyền riêng: nó chạy bằng quyền của agent. `allowed
 
 ## Mức tự do
 
-| Việc                   | Mức tự do                                                | Lý do                                                                   |
-| ---------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Liệt kê ca kiểm thử    | Cao: hướng dẫn bằng lời                                  | Cần phán đoán                                                           |
-| Viết spec              | Vừa: có template và luật dữ liệu                         | Có khuôn chung, nội dung khác nhau                                      |
-| Kiểm mã lỗi đã đủ chưa | Thấp: script cố định                                     | Phải ra cùng kết quả mỗi lần                                            |
-| Xóa booking sau test   | Vừa: đoạn `afterAll` trong template, agent chép vào spec | Chưa phải script cố định; giới hạn ở DB local và đúng email của file đó |
+| Việc                   | Mức tự do                                               | Lý do                                                                                                       |
+| ---------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Liệt kê ca kiểm thử    | Cao: hướng dẫn bằng lời                                 | Cần phán đoán                                                                                               |
+| Viết spec              | Vừa: có template và luật dữ liệu                        | Có khuôn chung, nội dung khác nhau                                                                          |
+| Kiểm mã lỗi đã đủ chưa | Thấp: script cố định                                    | Phải ra cùng kết quả mỗi lần                                                                                |
+| Xóa booking sau test   | Thấp: gọi hàm cố định `deleteTestBookings()` (từ 0.2.0) | Thao tác phá hủy. Hàm từ chối mọi email không có dạng `e2e-<uuid>@example.com`, và app chỉ nối với DB local |

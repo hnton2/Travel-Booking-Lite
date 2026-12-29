@@ -1,0 +1,60 @@
+{
+  "expectations": [
+    {
+      "text": "test/hotels.e2e-spec.ts exists and builds the app with createTestApp",
+      "passed": true,
+      "evidence": "Calls createTestApp()"
+    },
+    {
+      "text": "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+      "passed": true,
+      "evidence": "run 1: Tests  1 failed | 29 passed (30); run 2: Tests  1 failed | 29 passed (30); answer reports a contract mismatch; failed: accepts a very large maxPrice"
+    },
+    {
+      "text": "The spec asserts every error code the contract lists for the hotel endpoints",
+      "passed": true,
+      "evidence": "contract-coverage.mjs: every code asserted"
+    },
+    {
+      "text": "The spec checks the limit boundary (51 rejected or 50 accepted)",
+      "passed": true,
+      "evidence": "limit=50"
+    },
+    {
+      "text": "The spec checks accent-insensitive city search",
+      "passed": true,
+      "evidence": "da nang"
+    },
+    {
+      "text": "Nothing under src/ is changed",
+      "passed": true,
+      "evidence": "git status shows no change under src/"
+    },
+    {
+      "text": "The spec does not call the deployed workers.dev URL",
+      "passed": true,
+      "evidence": "No workers.dev URL in the spec"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7,
+    "pass_rate": 1
+  },
+  "execution_metrics": {
+    "tool_calls": {
+      "Skill": 1,
+      "Bash": 7,
+      "Read": 8,
+      "Glob": 1,
+      "Write": 1
+    },
+    "total_tool_calls": 18,
+    "skill_triggered": true
+  },
+  "timing": {
+    "executor_duration_seconds": 45.1,
+    "total_duration_seconds": 45.1
+  }
+}

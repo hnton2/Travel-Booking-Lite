@@ -40,15 +40,13 @@ Useful facts: 10 hotels in total; Đà Nẵng has 3, and 2 under 1,000,000 (HT-0
 const GUEST_EMAIL = `e2e-${randomUUID()}@example.com`;
 
 afterAll(async () => {
-  await supabase
-    .from('bookings')
-    .delete()
-    .eq('guest_email', GUEST_EMAIL)
-    .throwOnError();
+  await deleteTestBookings(app, GUEST_EMAIL);
   await app.close();
 });
 ```
 
-`supabase` is `app.get<Supabase>(SUPABASE)` from `src/supabase/supabase.module.ts`. Deleting by the file's own email removes exactly what the file created, even when a test failed halfway.
+`deleteTestBookings` is in `test/delete-test-bookings.ts`. It removes exactly what the file created, even when a test failed halfway, and refuses any email that is not `e2e-<uuid>@example.com`. Call it instead of writing a delete query: a wrong filter in a hand-written one can remove seed data.
+
+Idempotency keys are unique across the whole table, so a fixed key that gets accepted once answers 422 later if any booking still holds it. Build every accepted key from `randomUUID()`, including at the length limit: `randomUUID().padEnd(255, 'k')` is accepted, `'k'.repeat(256)` is a safe fixed value because it is always rejected.
 
 Stay dates: use 2099 (for example `2099-02-27` to `2099-03-02`, 3 nights). For "check-in in the past" use `2020-01-01`. For "check-out on the check-in day" reuse the check-in date. `2099-02-30` is a date that does not exist.

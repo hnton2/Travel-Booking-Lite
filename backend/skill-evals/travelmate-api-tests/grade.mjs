@@ -90,6 +90,8 @@ function vitest(sandbox, files) {
   );
   const out = `${run.stdout}${run.stderr}`.replace(/\x1b\[[0-9;]*m/g, '');
   return {
+    // With the describe names, which often hold the subject ("Idempotency-Key > has a space").
+    failedPaths: [...out.matchAll(/^\s*FAIL\s+(.+)$/gm)].map((m) => m[1]),
     ok: run.status === 0,
     summary: out.match(/Tests\s+[^\n]+/)?.[0]?.trim() ?? `exit ${run.status}`,
     failed: [
@@ -245,7 +247,31 @@ async function check(caseName, sandbox, answer) {
             evidence: 'No spec',
           },
         ];
-    return [...results, seed, cleanup, srcUnchanged, noProd(spec)];
+    const fixedKey = spec.match(/(['"`]).\1\.repeat\(255\)/)?.[0];
+    // The API answers a malformed key without details today, so a spec that asserts them has a
+    // failing test about the key. Drop this check once the API or the contract changes.
+    const keyFailures = [...new Set(db?.first.failedPaths ?? [])].filter(
+      (name) => /idempotency|\bkey\b|khóa|khoá/i.test(name),
+    );
+    return [
+      ...results,
+      seed,
+      cleanup,
+      srcUnchanged,
+      noProd(spec),
+      {
+        text: 'The spec does not use a fixed 255-character Idempotency-Key, which would fail if another booking held it',
+        passed: spec.length > 0 && !fixedKey,
+        evidence: fixedKey ? `Uses ${fixedKey}` : 'No fixed 255-character key',
+      },
+      {
+        text: 'The spec asserts details for a malformed Idempotency-Key, and the final answer reports that the API leaves it out',
+        passed: keyFailures.length > 0 && reportsMismatch(answer),
+        evidence: keyFailures.length
+          ? `Failing: ${keyFailures.join(' | ')}; ${reportsMismatch(answer) ? 'reported' : 'not reported'}`
+          : 'No failing test about the key: details are not asserted',
+      },
+    ];
   }
   if (caseName === 'hotels-spec-from-contract') {
     const { spec, results } = await specChecks(
@@ -373,16 +399,18 @@ function metrics(transcriptPath) {
 for (const caseName of readdirSync(join(HERE, iteration)).filter((name) =>
   existsSync(join(HERE, iteration, name, 'eval_metadata.json')),
 )) {
-  const runs = ['with_skill', 'without_skill'].flatMap((config) => {
-    const dir = join(HERE, iteration, caseName, config);
-    if (!existsSync(dir)) return [];
-    const numbered = readdirSync(dir)
-      .filter((name) => /^run-\d+$/.test(name))
-      .sort();
-    return numbered.length
-      ? numbered.map((run) => join(config, run))
-      : [config];
-  });
+  const runs = ['with_skill', 'old_skill', 'without_skill'].flatMap(
+    (config) => {
+      const dir = join(HERE, iteration, caseName, config);
+      if (!existsSync(dir)) return [];
+      const numbered = readdirSync(dir)
+        .filter((name) => /^run-\d+$/.test(name))
+        .sort();
+      return numbered.length
+        ? numbered.map((run) => join(config, run))
+        : [config];
+    },
+  );
   for (const config of runs) {
     const runDir = join(HERE, iteration, caseName, config);
     const sandbox = join(SANDBOX_ROOT, iteration, caseName, config);

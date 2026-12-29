@@ -1,0 +1,129 @@
+diff --git a/test/bookings.e2e-spec.ts b/test/bookings.e2e-spec.ts
+new file mode 100644
+index 0000000..2323af9
+--- /dev/null
++++ b/test/bookings.e2e-spec.ts
+@@ -0,0 +1,123 @@
++import { randomUUID } from 'node:crypto';
++import type { INestApplication } from '@nestjs/common';
++import request from 'supertest';
++import type { App } from 'supertest/types.js';
++import { SUPABASE, type Supabase } from '../src/supabase/supabase.module.js';
++import { createTestApp } from './create-test-app.js';
++
++// Every booking this file makes uses this email.
++const GUEST_EMAIL = `e2e-${randomUUID()}@example.com`;
++
++const NEW_BOOKING = {
++  hotelId: 'HT-001',
++  checkIn: '2099-02-27',
++  checkOut: '2099-03-02',
++  guestName: 'Nguyễn Văn An',
++  guestEmail: GUEST_EMAIL,
++};
++
++describe('Bookings (e2e)', () => {
++  let app: INestApplication<App>;
++  let supabase: Supabase;
++
++  beforeAll(async () => {
++    app = await createTestApp(); // refuses anything but local Supabase
++    supabase = app.get<Supabase>(SUPABASE);
++  });
++
++  afterAll(async () => {
++    await supabase
++      .from('bookings')
++      .delete()
++      .eq('guest_email', GUEST_EMAIL)
++      .throwOnError();
++    await app.close();
++  });
++
++  const http = () => request(app.getHttpServer());
++
++  const createBooking = async (key: string = randomUUID()) => {
++    const { body } = await http()
++      .post('/api/bookings')
++      .set('Idempotency-Key', key)
++      .send(NEW_BOOKING)
++      .expect(201);
++    return body;
++  };
++
++  const cancel = (id: string) => http().post(`/api/bookings/${id}/cancel`);
++
++  const read = async (id: string) => {
++    const { body } = await http().get(`/api/bookings/${id}`).expect(200);
++    return body;
++  };
++
++  describe('POST /bookings/{id}/cancel', () => {
++    it('cancels a CONFIRMED booking and returns it with status 200', async () => {
++      const created = await createBooking();
++
++      const { body } = await cancel(created.id).expect(200);
++
++      expect(body).toEqual({
++        id: created.id,
++        status: 'CANCELLED',
++        hotel: { id: 'HT-001', name: 'Sea View', city: 'Đà Nẵng' },
++        checkIn: '2099-02-27',
++        checkOut: '2099-03-02',
++        nights: 3,
++        pricePerNight: 950000,
++        totalPrice: 2850000,
++        guestName: 'Nguyễn Văn An',
++        guestEmail: GUEST_EMAIL,
++        createdAt: created.createdAt,
++        cancelledAt: expect.stringMatching(
++          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|\+00:00)$/,
++        ),
++      });
++      expect(await read(created.id)).toEqual(body);
++    });
++
++    it('answers BOOKING_ALREADY_CANCELLED on the second cancel and keeps the booking unchanged', async () => {
++      const { id } = await createBooking();
++      const { body: cancelled } = await cancel(id).expect(200);
++
++      const second = await cancel(id);
++
++      expect(second.status).toBe(409);
++      expect(second.body).toMatchObject({
++        statusCode: 409,
++        code: 'BOOKING_ALREADY_CANCELLED',
++      });
++      expect(await read(id)).toEqual(cancelled);
++    });
++
++    it('lets one of two simultaneous cancels win with 200 and answers 409 to the other', async () => {
++      const { id } = await createBooking();
++
++      const responses = await Promise.all([cancel(id), cancel(id)]);
++
++      expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
++      expect(responses.find((r) => r.status === 409)?.body).toMatchObject({
++        statusCode: 409,
++        code: 'BOOKING_ALREADY_CANCELLED',
++      });
++    });
++
++    it('answers BOOKING_NOT_FOUND for an unknown id', async () => {
++      const { body } = await cancel('BK-999').expect(404);
++
++      expect(body).toMatchObject({
++        statusCode: 404,
++        code: 'BOOKING_NOT_FOUND',
++      });
++    });
++
++    it('returns the booking as CANCELLED when its Idempotency-Key is replayed', async () => {
++      const key = randomUUID();
++      const { id } = await createBooking(key);
++      const { body: cancelled } = await cancel(id).expect(200);
++
++      expect(await createBooking(key)).toEqual(cancelled);
++    });
++  });
++});

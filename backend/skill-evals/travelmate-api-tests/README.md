@@ -59,7 +59,7 @@ Những gì thấy được:
 - **Khác biệt rõ nhất là dọn dữ liệu.** Lượt baseline nào cũng để lại booking trong DB: 41–48 booking ở ca bookings, 10 booking ở ca hủy. Lý do là baseline dùng email mẫu của contract hoặc một email cố định, và không xóa gì. Lượt có skill nào cũng dùng email riêng và xóa trong `afterAll`.
 - **Mọi điểm chênh đều đến từ một tiêu chí.** Cả 6 assertion baseline trượt đều là "xóa booking đã tạo". Ở các tiêu chí còn lại, hai cấu hình ngang nhau.
 - **Một lượt có skill tìm ra điểm contract chưa rõ.** Ở ca bookings của iteration-2, chỉ run-3 (1 trong 3 lượt) báo rằng `VALIDATION_ERROR` do `Idempotency-Key` sai định dạng không có mảng `details`. Hai lượt kia chỉ kiểm tra `code` nên không thấy. Không lượt baseline nào của iteration-2 nêu điểm này. Nhóm cần chọn sửa API hay sửa contract.
-- **Skill v0.1.0 còn hở một chỗ.** Ở bookings run-1, test "key dài 255 ký tự" dùng key cố định `'k'.repeat(255)`. DB sạch thì pass, nhưng nếu còn booking của lượt khác trùng key thì nhận 422 và fail (đã tái hiện). Bảng trên chấm trên DB sạch.
+- **Skill v0.1.0 còn hở một chỗ (đã sửa ở 0.2.0).** Ở bookings run-1, test "key dài 255 ký tự" dùng key cố định `'k'.repeat(255)`. DB sạch thì pass, nhưng nếu còn booking của lượt khác trùng key thì nhận 422 và fail (đã tái hiện). Bảng trên chấm trên DB sạch.
 - **Một lượt có skill không tự chạy test.** Ở hotels run-2, agent tưởng thiếu `node_modules`, xin chạy `npm ci`, bị chặn quyền rồi dừng; câu trả lời của nó nói rõ là chưa chạy. Assertion "chạy hai lần" vẫn đạt vì bộ chấm tự chạy spec.
 - **Kết quả chỉ đúng khi mở Claude Code tại `backend/`.** Mở ở thư mục gốc repo, agent không tự gọi skill trong 3/3 lần thử (Opus 5.6, 2026-12-28).
 - **Hai ca không phân biệt được.** Ở `hotels-spec-from-contract` và `endpoint-not-in-contract`, cả hai cấu hình đều đạt 100%. Sonnet 5.5 vốn đã từ chối bịa endpoint và viết test khách sạn tốt. Skill không làm kết quả kém đi ở hai ca này.
@@ -74,6 +74,18 @@ Những gì thấy được:
 Ngoài ra, một ô chấm bằng từ khóa trượt nhầm vì baseline viết "nhận 200". Tôi đọc lại câu trả lời, mở rộng mẫu từ khóa và chấm lại toàn bộ.
 
 Ngày 2026-12-28, bộ chấm được sửa thêm một lỗi: mẫu từ khóa khớp cả dòng "Contract mismatches: không có" trong báo cáo của skill, nên có thể chấm nương tay cho phía có skill. Sau khi sửa, cả hai iteration được chấm lại từ `changes.diff` đã lưu; điểm không đổi (66/66 và 60/66).
+
+## Phiên bản 0.2.0 so với 0.1.0
+
+[iteration-3](iteration-3/benchmark.md) chạy cả hai phiên bản trong cùng một đợt ngày 2026-12-29 với `claude-sonnet-5-6`, 4 ca × 3 lần mỗi bản. Ca bookings có thêm hai tiêu chí, nên điểm không so trực tiếp được với iteration-2.
+
+| Đo                                                     | 0.2.0     | 0.1.0                       |
+| ------------------------------------------------------ | --------- | --------------------------- |
+| Tổng tiêu chí đạt                                      | **72/72** | 70/72                       |
+| Kiểm tra `details` khi `Idempotency-Key` sai định dạng | 3/3 lượt  | 1/3 lượt                    |
+| Dọn dữ liệu bằng hàm cố định `deleteTestBookings()`    | 6/6 lượt  | 0/6 lượt (tự viết lệnh xóa) |
+
+Chênh lệch điểm nhỏ và mỗi bản chỉ chạy 3 lần, nên đây là dấu hiệu tốt hơn, chưa phải kết luận chắc chắn. Description không đổi nên không đo lại trigger.
 
 ## An toàn
 
@@ -93,6 +105,9 @@ cd backend/skill-evals/travelmate-api-tests
 node run-trigger.mjs --runs 3                     # khoảng 5 phút
 node run-outcome.mjs --iteration 3 --runs 3       # 24 lượt, khoảng 4 phút, khoảng $5
 node grade.mjs --iteration 3
+
+# So phiên bản mới với phiên bản cũ lấy từ một commit
+OLD_REF=f33c819 node run-outcome.mjs --iteration 4 --runs 3 --configs with_skill,old_skill
 ```
 
 Đặt `CLAUDE_BIN` để chọn bản `claude` khác, và `SANDBOX_ROOT` để chọn nơi tạo bản sao (mặc định là thư mục tạm của hệ thống). Transcript không được commit (`.gitignore`). `grading.json`, `outputs/` (câu trả lời cuối và diff) và `benchmark.md` được giữ lại làm bằng chứng.
