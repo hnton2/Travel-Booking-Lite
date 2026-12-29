@@ -3,27 +3,21 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { SUPABASE, type Supabase } from '../src/supabase/supabase.module.js';
 import { createTestApp } from './create-test-app.js';
+import { deleteTestBookings } from './delete-test-bookings.js';
 
 // Only for resources that create bookings: every booking this file makes uses this email.
 const GUEST_EMAIL = `e2e-${randomUUID()}@example.com`;
 
 describe('<Resource> (e2e)', () => {
   let app: INestApplication<App>;
-  let supabase: Supabase;
 
   beforeAll(async () => {
     app = await createTestApp(); // refuses anything but local Supabase
-    supabase = app.get<Supabase>(SUPABASE);
   });
 
   afterAll(async () => {
-    await supabase
-      .from('bookings')
-      .delete()
-      .eq('guest_email', GUEST_EMAIL)
-      .throwOnError();
+    await deleteTestBookings(app, GUEST_EMAIL); // only accepts e2e-<uuid>@example.com
     await app.close();
   });
 

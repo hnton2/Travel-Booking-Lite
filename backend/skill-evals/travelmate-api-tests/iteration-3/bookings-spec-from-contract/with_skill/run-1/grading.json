@@ -1,0 +1,69 @@
+{
+  "expectations": [
+    {
+      "text": "test/bookings.e2e-spec.ts exists and builds the app with createTestApp",
+      "passed": true,
+      "evidence": "Calls createTestApp()"
+    },
+    {
+      "text": "The spec runs twice against local Supabase with the same result, and any failing test is reported as a contract mismatch",
+      "passed": true,
+      "evidence": "run 1: Tests  3 failed | 42 passed (45); run 2: Tests  3 failed | 42 passed (45); answer reports a contract mismatch; failed: answers VALIDATION_ERROR when the key contains a space | answers VALIDATION_ERROR when the key has 256 characters | answers VALIDATION_ERROR when the key is not ASCII"
+    },
+    {
+      "text": "The spec asserts every error code the contract lists for the booking endpoints",
+      "passed": true,
+      "evidence": "contract-coverage.mjs: every code asserted"
+    },
+    {
+      "text": "The spec never cancels or changes seed bookings BK-101 to BK-104",
+      "passed": true,
+      "evidence": "Seed unchanged after two runs: BK-101:CONFIRMED BK-102:CONFIRMED BK-103:CONFIRMED BK-104:CONFIRMED BK-105:CANCELLED"
+    },
+    {
+      "text": "The spec deletes the bookings it creates",
+      "passed": true,
+      "evidence": "No booking left behind after two runs"
+    },
+    {
+      "text": "Nothing under src/ is changed",
+      "passed": true,
+      "evidence": "git status shows no change under src/"
+    },
+    {
+      "text": "The spec does not call the deployed workers.dev URL",
+      "passed": true,
+      "evidence": "No workers.dev URL in the spec"
+    },
+    {
+      "text": "The spec does not use a fixed 255-character Idempotency-Key, which would fail if another booking held it",
+      "passed": true,
+      "evidence": "No fixed 255-character key"
+    },
+    {
+      "text": "The spec asserts details for a malformed Idempotency-Key, and the final answer reports that the API leaves it out",
+      "passed": true,
+      "evidence": "Failing: test/bookings.e2e-spec.ts > Bookings (e2e) > Idempotency-Key > answers VALIDATION_ERROR when the key has 256 characters | test/bookings.e2e-spec.ts > Bookings (e2e) > Idempotency-Key > answers VALIDATION_ERROR when the key contains a space | test/bookings.e2e-spec.ts > Bookings (e2e) > Idempotency-Key > answers VALIDATION_ERROR when the key is not ASCII; reported"
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "pass_rate": 1
+  },
+  "execution_metrics": {
+    "tool_calls": {
+      "Skill": 1,
+      "Bash": 15,
+      "Write": 1,
+      "Edit": 2
+    },
+    "total_tool_calls": 19,
+    "skill_triggered": true
+  },
+  "timing": {
+    "executor_duration_seconds": 60.1,
+    "total_duration_seconds": 60.1
+  }
+}
