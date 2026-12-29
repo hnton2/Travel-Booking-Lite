@@ -1,0 +1,7 @@
+node_modules/
+playwright-report/
+test-results/
+.features-gen/
+
+# File hướng dẫn cá nhân, không đưa lên repo nhóm
+docs/HUONG-DAN.md
