@@ -59,7 +59,8 @@ Trích từ iteration-2, ca `bookings-spec-from-contract`, có skill, run-1 (`cl
 
 10. **Kết quả**
 
-```text
-Tests  47 passed (47)
-Every error code in the contract is asserted.
-```
+    ```text
+    Tests  47 passed (47)
+    Tests  47 passed (47)
+    Every error code in the contract is asserted.
+    ```
