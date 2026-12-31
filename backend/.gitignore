@@ -21,3 +21,6 @@ triage/runs/
 
 # Skill eval transcripts (grading.json, outputs/ and benchmarks are kept as evidence)
 skill-evals/**/transcript.jsonl
+
+# Agent runs: traces and whole transcripts (evals/results.* and evidence/ are kept)
+agent/runs/

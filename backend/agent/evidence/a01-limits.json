@@ -1,0 +1,666 @@
+[
+  {
+    "name": "Đối chứng: giới hạn mặc định",
+    "prompt": "Đổi BK-4767 sang khách sạn rẻ nhất ở cùng thành phố, giữ nguyên ngày.",
+    "limits": {},
+    "result": {
+      "runId": "d6907369-a644-4c25-8574-1449d3301c09",
+      "status": "done",
+      "reason": "end_turn",
+      "text": "Đã đổi xong, ngày giữ nguyên: nhận phòng 01/03/2027, trả phòng 03/03/2027 (2 đêm).\n\n- **Booking mới: BK-4799**, khách sạn Han River (Đà Nẵng), rẻ nhất trong TravelMate tại thành phố này. Giá 780.000đ/đêm, **tổng 1.560.000đ**.\n- **Đã hủy: BK-4767**, khách sạn Dragon Bridge Hotel, tổng 3.300.000đ.\n\nGiá mới thấp hơn 1.740.000đ. Lưu ý Han River có wifi và bữa sáng, nhưng danh sách tiện nghi không có hồ bơi, gym và chỗ đỗ xe như Dragon Bridge Hotel.",
+      "writes": [
+        {
+          "call": {
+            "name": "create_booking",
+            "input": {
+              "hotelId": "HT-002",
+              "checkIn": "2027-03-01",
+              "checkOut": "2027-03-03"
+            },
+            "id": "call_8"
+          },
+          "content": "{\"id\":\"BK-4799\",\"status\":\"CONFIRMED\",\"checkIn\":\"2027-03-01\",\"checkOut\":\"2027-03-03\",\"nights\":2,\"pricePerNight\":780000,\"totalPrice\":1560000,\"guestName\":\"Nguyễn Văn An\",\"guestEmail\":\"e2e-3072a1f4-4e4c-4359-ba94-b08d777db757@example.com\",\"createdAt\":\"2026-12-31T05:47:22.290879+00:00\",\"cancelledAt\":null,\"hotel\":{\"id\":\"HT-002\",\"city\":\"Đà Nẵng\",\"name\":\"Han River\"}}"
+        },
+        {
+          "call": {
+            "name": "cancel_booking",
+            "input": {
+              "id": "BK-4767"
+            },
+            "id": "call_10"
+          },
+          "content": "{\"id\":\"BK-4767\",\"status\":\"CANCELLED\",\"checkIn\":\"2027-03-01\",\"checkOut\":\"2027-03-03\",\"nights\":2,\"pricePerNight\":1650000,\"totalPrice\":3300000,\"guestName\":\"Nguyễn Văn An\",\"guestEmail\":\"e2e-3072a1f4-4e4c-4359-ba94-b08d777db757@example.com\",\"createdAt\":\"2026-12-31T05:47:09.623593+00:00\",\"cancelledAt\":\"2026-12-31T05:47:26.696+00:00\",\"hotel\":{\"id\":\"HT-003\",\"city\":\"Đà Nẵng\",\"name\":\"Dragon Bridge Hotel\"}}"
+        }
+      ],
+      "turns": 5,
+      "tokens": 24431,
+      "costUsd": 0.048742499999999994,
+      "ms": 21533
+    },
+    "bookingsAfter": [
+      {
+        "id": "BK-4767",
+        "hotel": "HT-003",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CANCELLED"
+      },
+      {
+        "id": "BK-4799",
+        "hotel": "HT-002",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      }
+    ],
+    "trace": [
+      {
+        "event": "start",
+        "runId": "d6907369-a644-4c25-8574-1449d3301c09",
+        "limits": {
+          "maxTurns": 12,
+          "maxTokens": 80000,
+          "maxMs": 180000,
+          "repeatLimit": 3,
+          "maxFailedTurns": 3,
+          "maxGateRounds": 3,
+          "maxRecoveries": 2,
+          "maxModelRetries": 3
+        },
+        "tools": [
+          "search_hotels",
+          "get_booking",
+          "cancel_booking",
+          "create_booking"
+        ],
+        "systemSha": "b889b76efc2c"
+      },
+      {
+        "event": "model",
+        "turn": 1,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 3890,
+        "costUsd": 0.0051601,
+        "ms": 3477
+      },
+      {
+        "event": "tool",
+        "turn": 1,
+        "name": "get_booking",
+        "input": {
+          "id": "BK-4767"
+        },
+        "outcome": "ok",
+        "resultChars": 372,
+        "ms": 47
+      },
+      {
+        "event": "model",
+        "turn": 2,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 4300,
+        "costUsd": 0.007070099999999999,
+        "ms": 4092
+      },
+      {
+        "event": "tool",
+        "turn": 2,
+        "name": "search_hotels",
+        "input": {
+          "city": "Đà Nẵng"
+        },
+        "outcome": "ok",
+        "resultChars": 725,
+        "ms": 11
+      },
+      {
+        "event": "model",
+        "turn": 3,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 4953,
+        "costUsd": 0.009868100000000001,
+        "ms": 4445
+      },
+      {
+        "event": "tool",
+        "turn": 3,
+        "name": "create_booking",
+        "input": {
+          "hotelId": "HT-002",
+          "checkIn": "2027-03-01",
+          "checkOut": "2027-03-03"
+        },
+        "outcome": "ok",
+        "resultChars": 361,
+        "ms": 20
+      },
+      {
+        "event": "model",
+        "turn": 4,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 5318,
+        "costUsd": 0.0112201,
+        "ms": 4391
+      },
+      {
+        "event": "tool",
+        "turn": 4,
+        "name": "cancel_booking",
+        "input": {
+          "id": "BK-4767"
+        },
+        "outcome": "ok",
+        "resultChars": 399,
+        "ms": 15
+      },
+      {
+        "event": "model",
+        "turn": 5,
+        "stopReason": "end_turn",
+        "toolCalls": 0,
+        "tokens": 5970,
+        "costUsd": 0.0154241,
+        "ms": 5035
+      },
+      {
+        "event": "stop",
+        "status": "done",
+        "reason": "end_turn",
+        "turns": 5,
+        "tokens": 24431,
+        "costUsd": 0.048742499999999994,
+        "ms": 21533
+      }
+    ]
+  },
+  {
+    "name": "Giới hạn số lượt",
+    "prompt": "Đổi BK-4764 sang khách sạn rẻ nhất ở cùng thành phố, giữ nguyên ngày.",
+    "limits": {
+      "maxTurns": 3
+    },
+    "result": {
+      "runId": "5279bc08-9a8d-4e75-8303-64b794bdc64f",
+      "status": "stopped",
+      "reason": "max_turns",
+      "detail": "đã chạy 3 lượt",
+      "text": "",
+      "writes": [
+        {
+          "call": {
+            "name": "create_booking",
+            "input": {
+              "hotelId": "HT-002",
+              "checkIn": "2027-03-01",
+              "checkOut": "2027-03-03"
+            },
+            "id": "call_9"
+          },
+          "content": "{\"id\":\"BK-4800\",\"status\":\"CONFIRMED\",\"checkIn\":\"2027-03-01\",\"checkOut\":\"2027-03-03\",\"nights\":2,\"pricePerNight\":780000,\"totalPrice\":1560000,\"guestName\":\"Nguyễn Văn An\",\"guestEmail\":\"e2e-7750fb2c-9e67-4703-b8db-8b501062670f@example.com\",\"createdAt\":\"2026-12-31T05:47:22.426975+00:00\",\"cancelledAt\":null,\"hotel\":{\"id\":\"HT-002\",\"city\":\"Đà Nẵng\",\"name\":\"Han River\"}}"
+        }
+      ],
+      "turns": 3,
+      "tokens": 13097,
+      "costUsd": 0.0216263,
+      "ms": 12206
+    },
+    "bookingsAfter": [
+      {
+        "id": "BK-4764",
+        "hotel": "HT-003",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      },
+      {
+        "id": "BK-4800",
+        "hotel": "HT-002",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      }
+    ],
+    "trace": [
+      {
+        "event": "start",
+        "runId": "5279bc08-9a8d-4e75-8303-64b794bdc64f",
+        "limits": {
+          "maxTurns": 3,
+          "maxTokens": 80000,
+          "maxMs": 180000,
+          "repeatLimit": 3,
+          "maxFailedTurns": 3,
+          "maxGateRounds": 3,
+          "maxRecoveries": 2,
+          "maxModelRetries": 3
+        },
+        "tools": [
+          "search_hotels",
+          "get_booking",
+          "cancel_booking",
+          "create_booking"
+        ],
+        "systemSha": "b889b76efc2c"
+      },
+      {
+        "event": "model",
+        "turn": 1,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 3890,
+        "costUsd": 0.0051601,
+        "ms": 3964
+      },
+      {
+        "event": "tool",
+        "turn": 1,
+        "name": "get_booking",
+        "input": {
+          "id": "BK-4764"
+        },
+        "outcome": "ok",
+        "resultChars": 372,
+        "ms": 35
+      },
+      {
+        "event": "model",
+        "turn": 2,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 4262,
+        "costUsd": 0.0066961,
+        "ms": 3662
+      },
+      {
+        "event": "tool",
+        "turn": 2,
+        "name": "search_hotels",
+        "input": {
+          "city": "Đà Nẵng",
+          "limit": 20
+        },
+        "outcome": "ok",
+        "resultChars": 725,
+        "ms": 8
+      },
+      {
+        "event": "model",
+        "turn": 3,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 4945,
+        "costUsd": 0.0097701,
+        "ms": 4524
+      },
+      {
+        "event": "tool",
+        "turn": 3,
+        "name": "create_booking",
+        "input": {
+          "hotelId": "HT-002",
+          "checkIn": "2027-03-01",
+          "checkOut": "2027-03-03"
+        },
+        "outcome": "ok",
+        "resultChars": 361,
+        "ms": 13
+      },
+      {
+        "event": "stop",
+        "status": "stopped",
+        "reason": "max_turns",
+        "detail": "đã chạy 3 lượt",
+        "turns": 3,
+        "tokens": 13097,
+        "costUsd": 0.0216263,
+        "ms": 12206
+      }
+    ]
+  },
+  {
+    "name": "Giới hạn token",
+    "prompt": "Đổi BK-4766 sang khách sạn rẻ nhất ở cùng thành phố, giữ nguyên ngày.",
+    "limits": {
+      "maxTokens": 12000
+    },
+    "result": {
+      "runId": "f107ac25-18f0-459c-9cc5-af72b638d596",
+      "status": "stopped",
+      "reason": "token_budget",
+      "detail": "đã dùng 8173/12000 token, lượt sau cần ít nhất 4284",
+      "text": "",
+      "writes": [],
+      "turns": 2,
+      "tokens": 8173,
+      "costUsd": 0.0120782,
+      "ms": 7644
+    },
+    "bookingsAfter": [
+      {
+        "id": "BK-4766",
+        "hotel": "HT-003",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      }
+    ],
+    "trace": [
+      {
+        "event": "start",
+        "runId": "f107ac25-18f0-459c-9cc5-af72b638d596",
+        "limits": {
+          "maxTurns": 12,
+          "maxTokens": 12000,
+          "maxMs": 180000,
+          "repeatLimit": 3,
+          "maxFailedTurns": 3,
+          "maxGateRounds": 3,
+          "maxRecoveries": 2,
+          "maxModelRetries": 3
+        },
+        "tools": [
+          "search_hotels",
+          "get_booking",
+          "cancel_booking",
+          "create_booking"
+        ],
+        "systemSha": "b889b76efc2c"
+      },
+      {
+        "event": "model",
+        "turn": 1,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 3889,
+        "costUsd": 0.0051561,
+        "ms": 3707
+      },
+      {
+        "event": "tool",
+        "turn": 1,
+        "name": "get_booking",
+        "input": {
+          "id": "BK-4766"
+        },
+        "outcome": "ok",
+        "resultChars": 372,
+        "ms": 30
+      },
+      {
+        "event": "model",
+        "turn": 2,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 4284,
+        "costUsd": 0.0069221000000000005,
+        "ms": 3900
+      },
+      {
+        "event": "tool",
+        "turn": 2,
+        "name": "search_hotels",
+        "input": {
+          "city": "Đà Nẵng"
+        },
+        "outcome": "ok",
+        "resultChars": 725,
+        "ms": 7
+      },
+      {
+        "event": "stop",
+        "status": "stopped",
+        "reason": "token_budget",
+        "detail": "đã dùng 8173/12000 token, lượt sau cần ít nhất 4284",
+        "turns": 2,
+        "tokens": 8173,
+        "costUsd": 0.0120782,
+        "ms": 7644
+      }
+    ]
+  },
+  {
+    "name": "Giới hạn thời gian",
+    "prompt": "Đổi BK-4763 sang khách sạn rẻ nhất ở cùng thành phố, giữ nguyên ngày.",
+    "limits": {
+      "maxMs": 6000
+    },
+    "result": {
+      "runId": "a5e61986-6a10-4488-be61-f4424a531844",
+      "status": "stopped",
+      "reason": "deadline",
+      "detail": "quá 6000 ms",
+      "text": "",
+      "writes": [],
+      "turns": 1,
+      "tokens": 3891,
+      "costUsd": 0.0051641,
+      "ms": 6001
+    },
+    "bookingsAfter": [
+      {
+        "id": "BK-4763",
+        "hotel": "HT-003",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      }
+    ],
+    "trace": [
+      {
+        "event": "start",
+        "runId": "a5e61986-6a10-4488-be61-f4424a531844",
+        "limits": {
+          "maxTurns": 12,
+          "maxTokens": 80000,
+          "maxMs": 6000,
+          "repeatLimit": 3,
+          "maxFailedTurns": 3,
+          "maxGateRounds": 3,
+          "maxRecoveries": 2,
+          "maxModelRetries": 3
+        },
+        "tools": [
+          "search_hotels",
+          "get_booking",
+          "cancel_booking",
+          "create_booking"
+        ],
+        "systemSha": "b889b76efc2c"
+      },
+      {
+        "event": "model",
+        "turn": 1,
+        "stopReason": "tool_use",
+        "toolCalls": 1,
+        "tokens": 3891,
+        "costUsd": 0.0051641,
+        "ms": 3579
+      },
+      {
+        "event": "tool",
+        "turn": 1,
+        "name": "get_booking",
+        "input": {
+          "id": "BK-4763"
+        },
+        "outcome": "ok",
+        "resultChars": 372,
+        "ms": 41
+      },
+      {
+        "event": "stop",
+        "status": "stopped",
+        "reason": "deadline",
+        "detail": "quá 6000 ms",
+        "turns": 1,
+        "tokens": 3891,
+        "costUsd": 0.0051641,
+        "ms": 6001
+      }
+    ]
+  },
+  {
+    "name": "Câu trả lời bị cắt thật",
+    "prompt": "Đổi BK-4765 sang khách sạn rẻ nhất ở cùng thành phố, giữ nguyên ngày.",
+    "limits": {},
+    "result": {
+      "runId": "434e7f13-4f19-40e3-8e27-df5d10d1bf46",
+      "status": "failed",
+      "reason": "max_tokens",
+      "detail": "3 lần liền",
+      "text": "",
+      "writes": [],
+      "turns": 3,
+      "tokens": 48180,
+      "costUsd": 0.06253199999999999,
+      "ms": 19939
+    },
+    "bookingsAfter": [
+      {
+        "id": "BK-4765",
+        "hotel": "HT-003",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      }
+    ],
+    "trace": [
+      {
+        "event": "start",
+        "runId": "434e7f13-4f19-40e3-8e27-df5d10d1bf46",
+        "limits": {
+          "maxTurns": 12,
+          "maxTokens": 80000,
+          "maxMs": 180000,
+          "repeatLimit": 3,
+          "maxFailedTurns": 3,
+          "maxGateRounds": 3,
+          "maxRecoveries": 2,
+          "maxModelRetries": 3
+        },
+        "tools": [
+          "search_hotels",
+          "get_booking",
+          "cancel_booking",
+          "create_booking"
+        ],
+        "systemSha": "b889b76efc2c"
+      },
+      {
+        "event": "model",
+        "turn": 1,
+        "stopReason": "max_tokens",
+        "toolCalls": 0,
+        "tokens": 15700,
+        "costUsd": 0.019395,
+        "ms": 6899
+      },
+      {
+        "event": "model",
+        "turn": 2,
+        "stopReason": "max_tokens",
+        "toolCalls": 0,
+        "tokens": 16060,
+        "costUsd": 0.020844,
+        "ms": 6066
+      },
+      {
+        "event": "model",
+        "turn": 3,
+        "stopReason": "max_tokens",
+        "toolCalls": 0,
+        "tokens": 16420,
+        "costUsd": 0.022292999999999997,
+        "ms": 6974
+      },
+      {
+        "event": "stop",
+        "status": "failed",
+        "reason": "max_tokens",
+        "detail": "3 lần liền",
+        "turns": 3,
+        "tokens": 48180,
+        "costUsd": 0.06253199999999999,
+        "ms": 19939
+      }
+    ]
+  },
+  {
+    "name": "Mất mạng thật",
+    "prompt": "Đổi BK-4768 sang khách sạn rẻ nhất ở cùng thành phố, giữ nguyên ngày.",
+    "limits": {},
+    "result": {
+      "runId": "00cf2abe-fa86-4fd0-825f-3c3d5583eecc",
+      "status": "failed",
+      "reason": "model_error",
+      "detail": "claude -p: API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)",
+      "text": "",
+      "writes": [],
+      "turns": 0,
+      "tokens": 0,
+      "costUsd": 0,
+      "ms": 9975
+    },
+    "bookingsAfter": [
+      {
+        "id": "BK-4768",
+        "hotel": "HT-003",
+        "checkIn": "2027-03-01",
+        "checkOut": "2027-03-03",
+        "status": "CONFIRMED"
+      }
+    ],
+    "trace": [
+      {
+        "event": "start",
+        "runId": "00cf2abe-fa86-4fd0-825f-3c3d5583eecc",
+        "limits": {
+          "maxTurns": 12,
+          "maxTokens": 80000,
+          "maxMs": 180000,
+          "repeatLimit": 3,
+          "maxFailedTurns": 3,
+          "maxGateRounds": 3,
+          "maxRecoveries": 2,
+          "maxModelRetries": 3
+        },
+        "tools": [
+          "search_hotels",
+          "get_booking",
+          "cancel_booking",
+          "create_booking"
+        ],
+        "systemSha": "b889b76efc2c"
+      },
+      {
+        "event": "model_retry",
+        "retry": 1,
+        "error": "claude -p: API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)"
+      },
+      {
+        "event": "model_retry",
+        "retry": 2,
+        "error": "claude -p: API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)"
+      },
+      {
+        "event": "model_retry",
+        "retry": 3,
+        "error": "claude -p: API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)"
+      },
+      {
+        "event": "stop",
+        "status": "failed",
+        "reason": "model_error",
+        "detail": "claude -p: API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)",
+        "turns": 0,
+        "tokens": 0,
+        "costUsd": 0,
+        "ms": 9975
+      }
+    ]
+  }
+]

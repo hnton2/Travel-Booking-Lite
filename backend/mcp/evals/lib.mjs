@@ -47,6 +47,16 @@ export async function startApi(port = 3055) {
     stdio: 'ignore',
   });
   const url = `http://127.0.0.1:${port}/api`;
+  /** The local database itself, for what the API cannot do: list, clean up, change a price. */
+  const db = (path, init) =>
+    fetch(`${API_URL}/rest/v1/${path}`, {
+      ...init,
+      headers: {
+        apikey: SECRET_KEY,
+        Authorization: `Bearer ${SECRET_KEY}`,
+        'Content-Type': 'application/json',
+      },
+    });
   for (let i = 0; i < 50; i++) {
     if (child.exitCode !== null) break;
     const up = await fetch(`${url}/health`).catch(() => null);
@@ -54,14 +64,8 @@ export async function startApi(port = 3055) {
       return {
         url,
         stop: () => child.kill(),
-        deleteBooking: (id) =>
-          fetch(`${API_URL}/rest/v1/bookings?id=eq.${id}`, {
-            method: 'DELETE',
-            headers: {
-              apikey: SECRET_KEY,
-              Authorization: `Bearer ${SECRET_KEY}`,
-            },
-          }),
+        deleteBooking: (id) => db(`bookings?id=eq.${id}`, { method: 'DELETE' }),
+        db,
         secret: SECRET_KEY,
       };
     await new Promise((r) => setTimeout(r, 200));
