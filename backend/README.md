@@ -103,7 +103,7 @@ TRAVELMATE_AGENT_WRITES=1 npm run agent -- run <runId> --approve    # bị dừn
 
 Mặc định agent chỉ đọc. `TRAVELMATE_AGENT_WRITES=1` cho phép đặt và hủy, và chỉ có tác dụng khi API ở localhost. Chỉ bật khi `.env` trỏ tới Supabase local: agent không biết API đang dùng database nào.
 
-Thiết kế và log: [agent/evidence/](agent/evidence/).
+Thiết kế, log và kết quả đánh giá: [agent/evidence/](agent/evidence/).
 
 ## Bản đã deploy
 
@@ -170,7 +170,7 @@ mcp/
   mcp-server.ts    MCP server cho Claude Code
 agent/
   src/             vòng lặp, tool, kế hoạch và checkpoint
-  evals/           script lấy bằng chứng
+  evals/           bộ nhiệm vụ, cách chấm, kết quả
 supabase/
   migrations/      schema
   seed.sql         dữ liệu giả
