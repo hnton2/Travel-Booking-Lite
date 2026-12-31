@@ -1,0 +1,87 @@
+{
+  "success": {
+    "model": "claude-sonnet-5-6",
+    "question": "Booking BK-102 của tôi còn hiệu lực không?",
+    "tools_offered": ["cancel_booking", "get_booking", "search_hotels"],
+    "calls": [
+      {
+        "tool_use": {
+          "id": "toolu_01CCXXcsh6YX4At4c8TEJPaq",
+          "name": "get_booking",
+          "input": {
+            "id": "BK-102"
+          }
+        },
+        "tool_result": {
+          "tool_use_id": "toolu_01CCXXcsh6YX4At4c8TEJPaq",
+          "is_error": false,
+          "content": "{\"id\":\"BK-102\",\"status\":\"CONFIRMED\",\"checkIn\":\"2027-01-20\",\"checkOut\":\"2027-01-23\",\"nights\":3,\"pricePerNight\":780000,\"totalPrice\":2340000,\"guestName\":\"Nguyễn Văn An\",\"guestEmail\":\"an@example.com\",\"createdAt\":\"2026-12-21T15:29:30.348819+00:00\",\"cancelledAt\":null,\"hotel\":{\"id\":\"HT-002\",\"city\":\"Đà Nẵng\",\"name\":\"Han River\"}}"
+        }
+      }
+    ],
+    "permission_denials": [],
+    "answer": "Booking **BK-102 vẫn còn hiệu lực** (đã xác nhận).\n\n- **Khách sạn:** Han River, Đà Nẵng\n- **Nhận phòng:** 20/01/2027\n- **Trả phòng:** 23/01/2027 (3 đêm)\n- **Tổng tiền:** 2.340.000 VND\n- **Khách đặt:** Nguyễn Văn An"
+  },
+  "error": {
+    "model": "claude-sonnet-5-6",
+    "question": "Booking BK-999 của tôi còn hiệu lực không?",
+    "tools_offered": ["cancel_booking", "get_booking", "search_hotels"],
+    "calls": [
+      {
+        "tool_use": {
+          "id": "toolu_01YH7oJv27McUGLU9W53zWag",
+          "name": "get_booking",
+          "input": {
+            "id": "BK-999"
+          }
+        },
+        "tool_result": {
+          "tool_use_id": "toolu_01YH7oJv27McUGLU9W53zWag",
+          "is_error": true,
+          "content": "{\"statusCode\":404,\"code\":\"BOOKING_NOT_FOUND\",\"message\":\"Không có booking nào có id \\\"BK-999\\\". Kiểm tra lại mã booking, ví dụ BK-1001.\"}"
+        }
+      }
+    ],
+    "permission_denials": [],
+    "answer": "Tôi không tìm thấy booking nào có mã **BK-999**, nên chưa thể xác nhận nó còn hiệu lực hay không. Bạn kiểm tra lại mã trong email hoặc trang xác nhận đặt phòng (ví dụ dạng BK-1001) rồi gửi lại cho tôi nhé."
+  },
+  "parallel": {
+    "model": "claude-sonnet-5-6",
+    "question": "So sánh khách sạn ở Đà Nẵng và Hội An giúp tôi",
+    "tools_offered": ["cancel_booking", "get_booking", "search_hotels"],
+    "calls": [
+      {
+        "tool_use": {
+          "id": "toolu_01Wg4WgpJYGGkPyxviqQG5km",
+          "name": "search_hotels",
+          "input": {
+            "city": "Đà Nẵng",
+            "limit": 50
+          }
+        },
+        "tool_result": {
+          "tool_use_id": "toolu_01Wg4WgpJYGGkPyxviqQG5km",
+          "is_error": false,
+          "content": "{\"items\":[{\"id\":\"HT-002\",\"name\":\"Han River\",\"city\":\"Đà Nẵng\",\"address\":\"88 Bạch Đằng, Hải Châu\",\"description\":\"Bên bờ sông Hàn, đi bộ tới cầu Rồng.\",\"pricePerNight\":780000,\"rating\":4.2,\"amenities\":[\"wifi\",\"breakfast\"]},{\"id\":\"HT-001\",\"name\":\"Sea View\",\"city\":\"Đà Nẵng\",\"address\":\"12 Võ Nguyên Giáp, Sơn Trà\",\"description\":\"Khách sạn sát biển Mỹ Khê, phòng có ban công nhìn ra biển.\",\"pricePerNight\":950000,\"rating\":4.5,\"amenities\":[\"wifi\",\"pool\",\"breakfast\"]},{\"id\":\"HT-003\",\"name\":\"Dragon Bridge Hotel\",\"city\":\"Đà Nẵng\",\"address\":\"5 Trần Hưng Đạo, Sơn Trà\",\"description\":\"Khách sạn cao tầng có hồ bơi trên sân thượng.\",\"pricePerNight\":1650000,\"rating\":4.7,\"amenities\":[\"wifi\",\"pool\",\"gym\",\"breakfast\",\"parking\"]}],\"total\":3}"
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_01Wcp5jHv8vLvDb6C48jhDTF",
+          "name": "search_hotels",
+          "input": {
+            "city": "Hội An",
+            "limit": 50
+          }
+        },
+        "tool_result": {
+          "tool_use_id": "toolu_01Wcp5jHv8vLvDb6C48jhDTF",
+          "is_error": false,
+          "content": "{\"items\":[{\"id\":\"HT-008\",\"name\":\"Lantern House\",\"city\":\"Hội An\",\"address\":\"33 Nguyễn Thái Học, Minh An\",\"description\":\"Nhà cổ cải tạo, cách chùa Cầu 5 phút đi bộ.\",\"pricePerNight\":890000,\"rating\":4.8,\"amenities\":[\"wifi\",\"breakfast\",\"bicycle\"]}],\"total\":1}"
+        }
+      }
+    ],
+    "permission_denials": [],
+    "answer": "**TravelMate hiện có 3 khách sạn ở Đà Nẵng và 1 ở Hội An:**\n\n| Khách sạn | Thành phố | Giá/đêm (VND) | Đánh giá | Tiện nghi | Điểm nổi bật |\n|---|---|---|---|---|---|\n| Han River | Đà Nẵng | 780.000 | 4.2 | Wifi, ăn sáng | Bên sông Hàn, đi bộ tới cầu Rồng |\n| Lantern House | Hội An | 890.000 | **4.8** | Wifi, ăn sáng, xe đạp | Nhà cổ cải tạo, cách chùa Cầu 5 phút đi bộ |\n| Sea View | Đà Nẵng | 950.000 | 4.5 | Wifi, ăn sáng, hồ bơi | Sát biển Mỹ Khê, ban công nhìn ra biển |\n| Dragon Bridge Hotel | Đà Nẵng | 1.650.000 | 4.7 | Wifi, ăn sáng, hồ bơi, gym, đỗ xe | Hồ bơi trên sân thượng |\n\n**Gợi ý chọn:**\n- **Tiết kiệm nhất:** Han River.\n- **Thích phố cổ, yên tĩnh:** Lantern House, được đánh giá cao nhất và hơn Han River 110.000đ/đêm.\n- **Thích tắm biển:** Sea View.\n- **Cần nhiều tiện nghi hoặc đi ô tô:** Dragon Bridge Hotel.\n\nNhìn chung, Đà Nẵng có nhiều lựa chọn hơn về giá và tiện nghi. Bạn ưu tiên điều gì (ngân sách, biển hay phố cổ) để mình gợi ý sát hơn?"
+  }
+}

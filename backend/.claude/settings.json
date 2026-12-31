@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": ["mcp__travelmate__search_hotels", "mcp__travelmate__get_booking"],
+    "ask": ["mcp__travelmate__cancel_booking"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.supabase)",
+      "Read(./.env.production)",
+      "Read(./.dev.vars)"
+    ]
+  }
+}

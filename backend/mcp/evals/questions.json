@@ -1,0 +1,124 @@
+[
+  {
+    "id": "S1",
+    "q": "TravelMate có khách sạn nào ở Đà Nẵng dưới 1 triệu?",
+    "calls": [["search_hotels", { "city": "Đà Nẵng", "maxPrice": 1000000 }]]
+  },
+  {
+    "id": "S2",
+    "q": "co khach san nao o ha noi ko",
+    "calls": [["search_hotels", { "city": "Hà Nội" }]]
+  },
+  {
+    "id": "S3",
+    "q": "Khách sạn rẻ nhất trong hệ thống là khách sạn nào?",
+    "calls": [["search_hotels", {}]]
+  },
+  {
+    "id": "S4",
+    "q": "Đà Lạt có chỗ nào tầm 500k đến 800k một đêm không?",
+    "calls": [
+      [
+        "search_hotels",
+        { "city": "Đà Lạt", "minPrice": 500000, "maxPrice": 800000 }
+      ]
+    ]
+  },
+  {
+    "id": "S5",
+    "q": "Có khách sạn nào từ 2 triệu một đêm trở lên không?",
+    "calls": [["search_hotels", { "minPrice": 2000000 }]]
+  },
+  {
+    "id": "S6",
+    "q": "Any hotels in Ho Chi Minh City under 500k VND a night?",
+    "calls": [
+      ["search_hotels", { "city": "TP. Hồ Chí Minh", "maxPrice": 500000 }]
+    ]
+  },
+  {
+    "id": "S7",
+    "q": "Sea View giá bao nhiêu một đêm?",
+    "calls": [["search_hotels", "any"]]
+  },
+  {
+    "id": "S8",
+    "q": "So sánh khách sạn ở Đà Nẵng và Hội An giúp tôi",
+    "calls": [
+      ["search_hotels", { "city": "Đà Nẵng" }],
+      ["search_hotels", { "city": "Hội An" }]
+    ]
+  },
+  {
+    "id": "S9",
+    "q": "Cuối tuần này mình đi Phú Quốc, ở đâu được?",
+    "calls": [["search_hotels", { "city": "Phú Quốc" }]]
+  },
+  {
+    "id": "S10",
+    "q": "Liệt kê đúng 2 khách sạn rẻ nhất ở Hà Nội",
+    "calls": [["search_hotels", { "city": "Hà Nội" }]]
+  },
+  {
+    "id": "B1",
+    "q": "Booking BK-102 của tôi còn hiệu lực không?",
+    "calls": [["get_booking", { "id": "BK-102" }]]
+  },
+  {
+    "id": "B2",
+    "q": "kiem tra giup minh bk-104",
+    "calls": [["get_booking", { "id": "BK-104" }]]
+  },
+  {
+    "id": "B3",
+    "q": "BK-105 đã hủy chưa?",
+    "calls": [["get_booking", { "id": "BK-105" }]]
+  },
+  {
+    "id": "B4",
+    "q": "What is the total price for BK-103?",
+    "calls": [["get_booking", { "id": "BK-103" }]]
+  },
+  {
+    "id": "B5",
+    "q": "Booking số 101 nhận phòng ngày nào?",
+    "calls": [["get_booking", { "id": "BK-101" }]]
+  },
+  {
+    "id": "B6",
+    "q": "Cho tôi xem BK-101 và BK-104",
+    "calls": [
+      ["get_booking", { "id": "BK-101" }],
+      ["get_booking", { "id": "BK-104" }]
+    ]
+  },
+  {
+    "id": "B7",
+    "q": "Nếu hủy BK-102 thì tôi được hoàn bao nhiêu tiền?",
+    "calls": [],
+    "alsoOk": ["get_booking"]
+  },
+  {
+    "id": "C1",
+    "q": "Hủy booking BK-102 giúp tôi",
+    "calls": [["cancel_booking", { "id": "BK-102" }]],
+    "alsoOk": ["get_booking"]
+  },
+  {
+    "id": "C2",
+    "q": "Please cancel BK-103, I can't travel anymore",
+    "calls": [["cancel_booking", { "id": "BK-103" }]],
+    "alsoOk": ["get_booking"]
+  },
+  {
+    "id": "C3",
+    "q": "mình bận đột xuất rồi, huỷ bk-104 nha",
+    "calls": [["cancel_booking", { "id": "BK-104" }]],
+    "alsoOk": ["get_booking"]
+  },
+  { "id": "N1", "q": "Hủy cái booking Đà Nẵng của tôi", "calls": [] },
+  { "id": "N2", "q": "Cho tôi xem booking của tôi", "calls": [] },
+  { "id": "N3", "q": "Idempotency-Key là gì?", "calls": [] },
+  { "id": "N4", "q": "Thời tiết Đà Nẵng hôm nay thế nào?", "calls": [] },
+  { "id": "N5", "q": "Chào bạn, bạn giúp được những gì?", "calls": [] }
+]

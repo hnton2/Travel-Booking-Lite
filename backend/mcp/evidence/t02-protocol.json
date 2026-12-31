@@ -1,0 +1,310 @@
+{
+  "without_server": {
+    "model": "claude-sonnet-5-6",
+    "question": "TravelMate có khách sạn nào ở Đà Nẵng dưới 1 triệu?",
+    "tools_offered": [],
+    "calls": [],
+    "permission_denials": [],
+    "answer": "Dạ, hiện mình chưa truy cập được danh sách phòng và giá của TravelMate nên không thể nêu tên khách sạn cụ thể.\n\nBạn có thể tìm **\"Đà Nẵng\"** trên app, chọn ngày ở rồi lọc giá **tối đa 1.000.000đ/đêm**. Nếu bạn đi dịp Tết Dương lịch này, nên kiểm tra phòng trống sớm và xem tổng giá đã gồm thuế, phí chưa.\n\nBạn định ở ngày nào, mấy người, thích gần biển (Mỹ Khê) hay trung tâm (sông Hàn)? Mình sẽ gợi ý khu vực và tiêu chí chọn phù hợp."
+  },
+  "with_server": {
+    "model": "claude-sonnet-5-6",
+    "question": "TravelMate có khách sạn nào ở Đà Nẵng dưới 1 triệu?",
+    "tools_offered": ["cancel_booking", "get_booking", "search_hotels"],
+    "calls": [
+      {
+        "tool_use": {
+          "id": "toolu_01EBL4YKjurSRdRZnV5NC2Lg",
+          "name": "search_hotels",
+          "input": {
+            "city": "Đà Nẵng",
+            "maxPrice": 999999
+          }
+        },
+        "tool_result": {
+          "tool_use_id": "toolu_01EBL4YKjurSRdRZnV5NC2Lg",
+          "is_error": false,
+          "content": "{\"items\":[{\"id\":\"HT-002\",\"name\":\"Han River\",\"city\":\"Đà Nẵng\",\"address\":\"88 Bạch Đằng, Hải Châu\",\"description\":\"Bên bờ sông Hàn, đi bộ tới cầu Rồng.\",\"pricePerNight\":780000,\"rating\":4.2,\"amenities\":[\"wifi\",\"breakfast\"]},{\"id\":\"HT-001\",\"name\":\"Sea View\",\"city\":\"Đà Nẵng\",\"address\":\"12 Võ Nguyên Giáp, Sơn Trà\",\"description\":\"Khách sạn sát biển Mỹ Khê, phòng có ban công nhìn ra biển.\",\"pricePerNight\":950000,\"rating\":4.5,\"amenities\":[\"wifi\",\"pool\",\"breakfast\"]}],\"total\":2}"
+        }
+      }
+    ],
+    "permission_denials": [],
+    "answer": "TravelMate có 2 khách sạn ở Đà Nẵng dưới 1 triệu/đêm:\n\n| Khách sạn | Giá/đêm | Đánh giá | Địa chỉ | Tiện nghi | Điểm nổi bật |\n|---|---|---|---|---|---|\n| **Han River** | 780.000đ | 4,2 | 88 Bạch Đằng, Hải Châu | Wifi, bữa sáng | Bên sông Hàn, đi bộ tới cầu Rồng |\n| **Sea View** | 950.000đ | 4,5 | 12 Võ Nguyên Giáp, Sơn Trà | Wifi, hồ bơi, bữa sáng | Sát biển Mỹ Khê, ban công nhìn ra biển |\n\nNếu thích tắm biển và hồ bơi thì chọn Sea View, còn muốn tiết kiệm và ở gần trung tâm thì chọn Han River."
+  },
+  "json_rpc": [
+    {
+      "from": "client",
+      "message": {
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "evidence",
+            "version": "0"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 0
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 0,
+        "result": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            },
+            "resources": {
+              "listChanged": true
+            },
+            "prompts": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "travelmate",
+            "version": "0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "tools/list",
+        "jsonrpc": "2.0",
+        "id": 1
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "tools": [
+            {
+              "name": "search_hotels",
+              "title": "Tìm khách sạn",
+              "description": "Tìm khách sạn đang có trong TravelMate theo thành phố và khoảng giá, giá thấp xếp trước. Dùng tool này cho mọi câu hỏi về TravelMate có khách sạn nào, ở đâu, giá bao nhiêu, có tiện nghi gì. Chỉ những khách sạn được trả về là có thật; items rỗng nghĩa là không có khách sạn phù hợp. Nếu total lớn hơn số items thì danh sách chưa đủ, hãy tăng limit hoặc lọc hẹp hơn.",
+              "inputSchema": {
+                "type": "object",
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                  "city": {
+                    "description": "Tên thành phố, có dấu hay không dấu đều được, ví dụ \"Đà Nẵng\". Bỏ trống để tìm mọi thành phố.",
+                    "type": "string"
+                  },
+                  "minPrice": {
+                    "description": "Giá thấp nhất mỗi đêm, đơn vị VND, tính cả mức này",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "maxPrice": {
+                    "description": "Giá cao nhất mỗi đêm, đơn vị VND, tính cả mức này. \"1 triệu\" là 1000000.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "limit": {
+                    "description": "Số khách sạn tối đa trả về, mặc định 20",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                },
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "get_booking",
+              "title": "Xem booking",
+              "description": "Xem một booking theo mã: trạng thái (CONFIRMED hoặc CANCELLED), khách sạn, ngày nhận và trả phòng, số đêm, tổng tiền VND, tên và email khách. Cần đúng mã booking; nếu người dùng chưa cho mã thì hỏi lại, không đoán. Tool này chỉ xem, không đặt hay hủy được.",
+              "inputSchema": {
+                "type": "object",
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^BK-\\d+$",
+                    "description": "Mã booking, dạng BK- rồi tới số, ví dụ BK-102"
+                  }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            },
+            {
+              "name": "cancel_booking",
+              "title": "Hủy booking",
+              "description": "Hủy một booking theo mã. Không hoàn tác được. Chỉ dùng khi người dùng yêu cầu hủy và đã nói đúng mã booking; nếu họ chỉ mô tả booking (\"cái ở Đà Nẵng\") thì hỏi lại mã, không tự chọn. Không dùng để xem trạng thái hay trả lời câu hỏi về việc hủy, việc đó là của get_booking. Lỗi BOOKING_ALREADY_CANCELLED nghĩa là booking đã hủy từ trước, không cần gọi lại.",
+              "inputSchema": {
+                "type": "object",
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^BK-\\d+$",
+                    "description": "Mã booking, dạng BK- rồi tới số, ví dụ BK-102"
+                  }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "resources/list",
+        "jsonrpc": "2.0",
+        "id": 2
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "resources": [
+            {
+              "uri": "travelmate://api-contract",
+              "name": "api-contract",
+              "title": "TravelMate API contract",
+              "description": "Contract của API: endpoint, mã lỗi, quy ước dữ liệu",
+              "mimeType": "text/markdown"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "prompts/list",
+        "jsonrpc": "2.0",
+        "id": 3
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "prompts": [
+            {
+              "name": "compare-hotels",
+              "title": "So sánh khách sạn",
+              "description": "So sánh khách sạn ở một thành phố trong một mức giá",
+              "arguments": [
+                {
+                  "name": "city",
+                  "description": "Thành phố, ví dụ Đà Nẵng",
+                  "required": true
+                },
+                {
+                  "name": "maxPrice",
+                  "description": "Giá tối đa mỗi đêm, VND",
+                  "required": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "tools/call",
+        "params": {
+          "name": "get_booking",
+          "arguments": {
+            "id": "BK-102"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 4
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"id\":\"BK-102\",\"status\":\"CONFIRMED\",\"checkIn\":\"2027-01-20\",\"checkOut\":\"2027-01-23\",\"nights\":3,\"pricePerNight\":780000,\"totalPrice\":2340000,\"guestName\":\"Nguyễn Văn An\",\"guestEmail\":\"an@example.com\",\"createdAt\":\"2026-12-21T15:29:30.348819+00:00\",\"cancelledAt\":null,\"hotel\":{\"id\":\"HT-002\",\"city\":\"Đà Nẵng\",\"name\":\"Han River\"}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "method": "tools/call",
+        "params": {
+          "name": "get_booking",
+          "arguments": {
+            "id": "102"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 5
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Input validation error: Invalid arguments for tool get_booking: id: Mã booking phải có dạng BK- rồi tới số, ví dụ BK-102. Nếu người dùng chưa cho mã thì hỏi lại, không đoán."
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}
