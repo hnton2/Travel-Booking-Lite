@@ -65,22 +65,31 @@ Mọi lỗi có cùng một dạng:
 
 ## MCP server
 
-[mcp/mcp-server.ts](mcp/mcp-server.ts) cho Claude Code tra dữ liệu thật của app bằng hai tool chỉ đọc. Server chạy ở máy bạn và chỉ gọi lại API.
+[mcp/mcp-server.ts](mcp/mcp-server.ts) cho Claude Code làm việc với dữ liệu thật của app. Server chạy ở máy bạn và chỉ gọi lại API.
 
-| Tool            | Gọi API                 |
-| --------------- | ----------------------- |
-| `search_hotels` | `GET /api/hotels`       |
-| `get_booking`   | `GET /api/bookings/:id` |
+| Tool             | Gọi API                         | Quyền cần có      | Mặc định |
+| ---------------- | ------------------------------- | ----------------- | -------- |
+| `search_hotels`  | `GET /api/hotels`               | `hotels:read`     | Có       |
+| `get_booking`    | `GET /api/bookings/:id`         | `bookings:read`   | Có       |
+| `cancel_booking` | `POST /api/bookings/:id/cancel` | `bookings:cancel` | Không    |
 
-Chạy API trước (`npm run start:dev`), rồi đăng ký. Chạy lệnh này trong `backend`:
+Chạy API trước (`npm run start:dev`), rồi mở `claude` trong `backend` và đồng ý dùng server `travelmate`: cấu hình có sẵn trong [.mcp.json](.mcp.json). Gõ `/mcp` để xem trạng thái.
+
+Muốn dùng từ mọi thư mục, chạy lệnh này trong `backend` (gỡ bằng `claude mcp remove travelmate --scope user`):
 
 ```bash
 claude mcp add travelmate --scope user -- node "$PWD/mcp/mcp-server.ts"
 ```
 
-`--scope user` để dùng được từ mọi thư mục. Kiểm tra bằng `claude mcp list`, gỡ bằng `claude mcp remove travelmate --scope user`.
+| Biến                    | Ý nghĩa                                                    | Mặc định                    |
+| ----------------------- | ---------------------------------------------------------- | --------------------------- |
+| `TRAVELMATE_API_URL`    | API để gọi                                                 | `http://localhost:3000/api` |
+| `TRAVELMATE_SCOPES`     | Quyền cấp cho server, cách nhau bằng dấu phẩy              | `hotels:read,bookings:read` |
+| `TRAVELMATE_AUDIT_FILE` | File ghi mỗi lần gọi tool. Không đặt thì chỉ ghi ra stderr | Không có                    |
 
-Mặc định server gọi `http://localhost:3000/api`. Muốn dùng bản đã deploy thì thêm `-e TRAVELMATE_API_URL=https://travelmate-api.notoh.workers.dev/api` vào sau `travelmate`. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
+Chỉ cấp `bookings:cancel` khi API đang nối với Supabase local: tool này hủy booking thật và không hoàn tác được. Sửa code hoặc mô tả tool xong thì mở lại phiên Claude Code để nạp bản mới.
+
+Quyền, threat model và số đo chọn tool: [mcp/evidence/](mcp/evidence/). Đo lại bằng `node mcp/evals/run.mjs`.
 
 ## Bản đã deploy
 

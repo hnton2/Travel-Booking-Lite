@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "travelmate": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp/mcp-server.ts"],
+      "env": {
+        "TRAVELMATE_API_URL": "${TRAVELMATE_API_URL:-http://localhost:3000/api}",
+        "TRAVELMATE_SCOPES": "${TRAVELMATE_SCOPES:-hotels:read,bookings:read}"
+      }
+    }
+  }
+}
