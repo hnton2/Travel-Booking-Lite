@@ -91,6 +91,20 @@ Chỉ cấp `bookings:cancel` khi API đang nối với Supabase local: tool nà
 
 Quyền, threat model và số đo chọn tool: [mcp/evidence/](mcp/evidence/). Đo lại bằng `node mcp/evals/run.mjs`.
 
+## Agent
+
+[agent/](agent/) là trợ lý đặt phòng: model đề xuất, vòng lặp trong [agent/src/loop.ts](agent/src/loop.ts) kiểm tra, xin duyệt, chạy tool và dừng đúng giới hạn. Cần API đang chạy (`npm run start:dev`) và lệnh `claude` đã đăng nhập.
+
+```bash
+npm run agent -- ask "Khách sạn rẻ nhất có hồ bơi ở Đà Nẵng?"
+npm run agent -- plan "2 đêm Hà Nội từ 1/3/2027 rồi 1 đêm Đà Lạt" --max-total 5000000
+TRAVELMATE_AGENT_WRITES=1 npm run agent -- run <runId> --approve    # bị dừng giữa chừng thì chạy lại lệnh này
+```
+
+Mặc định agent chỉ đọc. `TRAVELMATE_AGENT_WRITES=1` cho phép đặt và hủy, và chỉ có tác dụng khi API ở localhost. Chỉ bật khi `.env` trỏ tới Supabase local: agent không biết API đang dùng database nào.
+
+Thiết kế và log: [agent/evidence/](agent/evidence/).
+
 ## Bản đã deploy
 
 - API: https://travelmate-api.notoh.workers.dev/api
@@ -154,6 +168,9 @@ src/
   supabase/        Supabase client và type của database
 mcp/
   mcp-server.ts    MCP server cho Claude Code
+agent/
+  src/             vòng lặp, tool, kế hoạch và checkpoint
+  evals/           script lấy bằng chứng
 supabase/
   migrations/      schema
   seed.sql         dữ liệu giả
