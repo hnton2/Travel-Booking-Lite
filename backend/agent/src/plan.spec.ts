@@ -128,6 +128,13 @@ function obedientModel(
   };
 }
 
+const searchHotels: Tool = {
+  name: 'search_hotels',
+  description: '',
+  inputSchema: {},
+  readOnly: true,
+  run: async () => ({ isError: false, content: '{}' }),
+};
 const createBooking: Tool = {
   name: 'create_booking',
   description: '',
@@ -143,8 +150,9 @@ async function setup(plans = [[hanoi, dalat]], maxTotal = 3000) {
   const file = join(mkdtempSync(join(tmpdir(), 'plan-')), 'state.json');
   const deps: PlanDeps = {
     callModel: obedientModel(plans, fake.prices),
-    tools: [createBooking],
+    tools: [searchHotels, createBooking],
     api: fake.api,
+    approved: true,
   };
   const state = await createPlan(
     { runId: 'r1', goal: 'đi chơi', guest, maxTotal },
@@ -166,6 +174,25 @@ it('plans, then books each step and saves it', async () => {
   });
   expect(bookings.size).toBe(2);
   expect(posts).toEqual(['r1:s1', 'r1:s2']);
+});
+
+it('books nothing until a person approves the plan', async () => {
+  const { state, file, deps, bookings } = await setup();
+  await executePlan(state, file, { ...deps, approved: undefined });
+  expect(state.status).toBe('awaiting_approval');
+  expect(bookings.size).toBe(0);
+});
+
+it('does not call a run without a plan done, and keeps the reason', async () => {
+  const { state, file, deps } = await setup([[]]);
+  expect(state).toMatchObject({ status: 'needs_human', steps: [] });
+  const reason = state.problem;
+  await executePlan(state, file, deps);
+  expect(loadState(file)).toMatchObject({
+    status: 'needs_human',
+    problem: reason,
+  });
+  expect(reason).toBeTruthy();
 });
 
 describe('after a crash', () => {
@@ -240,14 +267,29 @@ describe('after a crash', () => {
 });
 
 describe('replanning', () => {
-  it('moves money between the steps that are left', async () => {
+  it('asks again before it goes over a price the person approved', async () => {
     const { state, file, deps, prices, bookings } = await setup([
       [hanoi, dalat],
       [step('Đà Lạt', '2099-03-03', '2099-03-05', 900)],
     ]);
     prices.set('HT-009', 850);
     await executePlan(state, file, deps);
-    expect(state).toMatchObject({
+    expect(loadState(file)).toMatchObject({
+      status: 'awaiting_approval',
+      problem: expect.stringContaining('giá trần 800 → 900'),
+      steps: [
+        { id: 's1', status: 'done' },
+        { id: 's3', status: 'todo' },
+      ],
+    });
+    expect(bookings.size).toBe(1);
+
+    // Running it again is not an approval.
+    await executePlan(loadState(file), file, { ...deps, approved: false });
+    expect(bookings.size).toBe(1);
+
+    await executePlan(loadState(file), file, deps);
+    expect(loadState(file)).toMatchObject({
       status: 'done',
       replans: 1,
       steps: [{ id: 's1' }, { id: 's3', totalPrice: 1700 }],

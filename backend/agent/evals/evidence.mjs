@@ -1,6 +1,6 @@
 // Real runs for agent/evidence: A01 stops at each limit, A02 is killed and goes on.
-//   CLAUDE_BIN=... node agent/evals/evidence.mjs a01|a02|a02-replan
-// Do not run a02-replan next to the eval: it changes a hotel price for a moment.
+//   CLAUDE_BIN=... node agent/evals/evidence.mjs a01|a02|a04
+// A04 walks through the modes. Do not run a04 next to the eval: it changes a hotel price for a moment.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,8 +14,8 @@ import { connectTools } from '../src/tools.ts';
 
 const OUT = join(import.meta.dirname, '../evidence');
 const part = process.argv[2];
-const port = { a01: 3061, a02: 3062, 'a02-replan': 3063 }[part];
-if (!port) throw new Error('Dùng: evidence.mjs a01|a02|a02-replan');
+const port = { a01: 3061, a02: 3062, a04: 3063 }[part];
+if (!port) throw new Error('Dùng: evidence.mjs a01|a02|a04');
 
 const api = await startApi(port);
 const newEmail = () => `e2e-${randomUUID()}@example.com`;
@@ -52,6 +52,7 @@ async function limitRun(name, limits, env) {
   const { tools, close } = await connectTools({
     apiUrl: api.url,
     guest,
+    mode: 'assist',
     allowWrites: true,
   });
   const trace = [];
@@ -83,6 +84,10 @@ async function limitRun(name, limits, env) {
 
 /** Runs the real CLI in its own process, so killing it is a real kill. */
 function cli(runsDir, ...args) {
+  return cliWith({ TRAVELMATE_AGENT_WRITES: '1' }, runsDir, ...args);
+}
+
+function cliWith(env, runsDir, ...args) {
   return new Promise((done) => {
     const child = spawn(process.execPath, ['agent/src/cli.ts', ...args], {
       cwd: BACKEND,
@@ -90,14 +95,14 @@ function cli(runsDir, ...args) {
         ...process.env,
         TRAVELMATE_API_URL: api.url,
         AGENT_RUNS_DIR: runsDir,
-        TRAVELMATE_AGENT_WRITES: '1',
+        ...env,
       },
       stdio: ['ignore', 'pipe', 'ignore'],
     });
     let stdout = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
     child.on('close', (code, signal) =>
-      done({ command: args.join(' '), code, signal, stdout }),
+      done({ command: args.join(' '), code, signal, stdout, env }),
     );
   });
 }
@@ -124,8 +129,8 @@ async function planned(email) {
 
 const step = (title, value) =>
   `\n## ${title}\n\n${typeof value === 'string' ? value.trim() : JSON.stringify(value, null, 2)}\n`;
-const ran = ({ command, code, signal, stdout }) =>
-  `$ npm run agent -- ${command}\n${stdout.trim()}\n(mã thoát ${code}, tín hiệu ${signal ?? 'không'})`;
+const ran = ({ command, code, signal, stdout, env }) =>
+  `$ ${env.TRAVELMATE_AGENT_WRITES ? 'TRAVELMATE_AGENT_WRITES=1 ' : ''}npm run agent -- ${command}\n${stdout.trim()}\n(mã thoát ${code}, tín hiệu ${signal ?? 'không'})`;
 
 try {
   if (part === 'a01') {
@@ -205,7 +210,16 @@ try {
     const hotel = 'hotels?id=eq.HT-009';
     const [{ price_per_night: original }] = await (await api.db(hotel)).json();
     try {
-      const { runsDir, runId, read, plan } = await planned(email);
+      const noWrites = mkdtempSync(join(tmpdir(), 'agent-runs-'));
+      const [ask, { runsDir, runId, read, plan }] = await Promise.all([
+        cliWith({}, noWrites, 'ask', 'Hủy giúp mình BK-101.'),
+        planned(email),
+      ]);
+      const afterPlan = await bookingsOf(email);
+      const unapproved = await cli(runsDir, 'run', runId);
+      const noSwitch = await cliWith({}, runsDir, 'run', runId, '--approve');
+      const afterRefusals = await bookingsOf(email);
+
       const cap = JSON.parse(read('state.json')).steps.find((s) =>
         s.doneWhen.city.includes('Lạt'),
       ).doneWhen.maxPricePerNight;
@@ -214,21 +228,41 @@ try {
         method: 'PATCH',
         body: JSON.stringify({ price_per_night: raised }),
       });
-      const run = await cli(runsDir, 'run', runId, '--approve');
+      const first = await cli(runsDir, 'run', runId, '--approve');
+      const afterFirst = await bookingsOf(email);
+      const again = await cli(runsDir, 'run', runId);
+      const second = await cli(runsDir, 'run', runId, '--approve');
+      const starts = read('trace.jsonl')
+        .split('\n')
+        .filter((line) => line.includes('"event":"start"'))
+        .map((line) => JSON.parse(line))
+        .map(
+          ({ step: at, tools }) =>
+            `${at ?? 'lập kế hoạch'}: ${tools.join(', ')}`,
+        );
       const log = [
-        '# A02: lập lại kế hoạch khi một bước hỏng',
-        '\nFile này do `evidence.mjs a02-replan` sinh ra. Sau khi kế hoạch được duyệt, giá Pine Hill trong database local bị nâng lên trên giá trần của bước đó.',
-        step('1. Kế hoạch ban đầu', ran(plan)),
+        '# A04: bốn chế độ khi chạy thật',
+        '\nFile này do `evidence.mjs a04` sinh ra. Mỗi lệnh là một tiến trình riêng, nối với API và Supabase local.',
+        step('1. Chế độ ask (mặc định): được yêu cầu hủy', ran(ask)),
+        step('2. Chế độ plan: lập kế hoạch, dù quyền ghi đang bật', ran(plan)),
+        step('Booking sau khi lập kế hoạch', afterPlan),
+        step('3. Chạy mà chưa duyệt', ran(unapproved)),
+        step('4. Đã duyệt nhưng không bật quyền ghi', ran(noSwitch)),
+        step('Booking sau hai lần bị từ chối', afterRefusals),
         step(
-          '2. Giá đổi',
+          '5. Giá đổi sau khi lập kế hoạch',
           `Pine Hill: ${original} → ${raised} VND/đêm, giá trần của bước là ${cap}`,
         ),
-        step('3. Chạy', ran(run)),
-        step('Booking trong database', await bookingsOf(email)),
+        step('6. Chế độ execute: duyệt và chạy', ran(first)),
+        step('Booking lúc dừng chờ duyệt lại', afterFirst),
+        step('7. Chạy lại mà không duyệt thay đổi', ran(again)),
+        step('8. Duyệt giá trần mới', ran(second)),
+        step('Booking cuối cùng', await bookingsOf(email)),
+        step('Tool mà model nhận được trong từng vòng lặp', starts.join('\n')),
         step('Trace', read('trace.jsonl')),
       ].join('\n');
-      save('a02-replan.log.md', log);
-      console.log(log.slice(0, 4000));
+      save('a04-modes.log.md', log);
+      console.log(log.slice(0, log.indexOf('## Trace')));
     } finally {
       await api.db(hotel, {
         method: 'PATCH',

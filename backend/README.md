@@ -101,7 +101,7 @@ npm run agent -- plan "2 đêm Hà Nội từ 1/3/2027 rồi 1 đêm Đà Lạt"
 TRAVELMATE_AGENT_WRITES=1 npm run agent -- run <runId> --approve    # bị dừng giữa chừng thì chạy lại lệnh này
 ```
 
-Mặc định agent chỉ đọc. `TRAVELMATE_AGENT_WRITES=1` cho phép đặt và hủy, và chỉ có tác dụng khi API ở localhost. Chỉ bật khi `.env` trỏ tới Supabase local: agent không biết API đang dùng database nào.
+Mỗi chế độ có bộ tool và quyền riêng, khai trong [agent/src/runtime.ts](agent/src/runtime.ts). Mặc định agent chỉ đọc. `TRAVELMATE_AGENT_WRITES=1` cho phép đặt và hủy, và chỉ có tác dụng khi API ở localhost. Chỉ bật khi `.env` trỏ tới Supabase local: agent không biết API đang dùng database nào.
 
 Thiết kế, log và kết quả đánh giá: [agent/evidence/](agent/evidence/).
 

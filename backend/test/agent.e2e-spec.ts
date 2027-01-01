@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import { connectTools } from '../agent/src/tools.js';
+import type { ModeName } from '../agent/src/runtime.js';
 import { createTestApp } from './create-test-app.js';
 
 const guest = { name: 'Nguyễn Văn An', email: 'an@example.com' };
@@ -17,32 +18,47 @@ describe('Agent tool belt (e2e)', () => {
   });
   afterAll(() => app?.close());
 
-  it.each([
-    ['by default', undefined, false],
-    ['when switched on for a local API', true, true],
-  ])('writes %s: %s → %s', async (_, allowWrites, expected) => {
-    const { tools, close } = await connectTools({ apiUrl, guest, allowWrites });
-    await close();
-    const writes = tools.filter((t) => !t.readOnly).map((t) => t.name);
-    expect(writes).toEqual(
-      expected ? ['cancel_booking', 'create_booking'] : [],
-    );
-  });
-
-  it('never writes through a deployed API, even when switched on', async () => {
+  it.each<[ModeName, string[]]>([
+    ['ask', ['search_hotels', 'get_booking']],
+    ['plan', ['search_hotels']],
+    ['execute', ['search_hotels', 'create_booking']],
+    [
+      'assist',
+      ['search_hotels', 'get_booking', 'cancel_booking', 'create_booking'],
+    ],
+  ])('%s connects only %j', async (mode, names) => {
     const { tools, close } = await connectTools({
-      apiUrl: 'https://api.example.com/api',
+      apiUrl,
       guest,
+      mode,
       allowWrites: true,
     });
     await close();
-    expect(tools.every((t) => t.readOnly)).toBe(true);
+    expect(tools.map((t) => t.name)).toEqual(names);
   });
+
+  it.each<ModeName>(['assist', 'execute'])(
+    '%s does not start unless writes are switched on and the API is local',
+    async (mode) => {
+      await expect(connectTools({ apiUrl, guest, mode })).rejects.toThrow(
+        'TRAVELMATE_AGENT_WRITES=1',
+      );
+      await expect(
+        connectTools({
+          apiUrl: 'https://api.example.com/api',
+          guest,
+          mode,
+          allowWrites: true,
+        }),
+      ).rejects.toThrow('localhost');
+    },
+  );
 
   it('refuses the booking of another guest without showing it', async () => {
     const { tools, close } = await connectTools({
       apiUrl,
       guest,
+      mode: 'assist',
       allowWrites: true,
     });
     const check = (name: string, id: string) =>

@@ -13,6 +13,7 @@ import {
   saveState,
   type State,
 } from './plan.ts';
+import { belt, MODEL, type ModeName, modeOf } from './runtime.ts';
 import { connectTools, type Guest, travelmateApi } from './tools.ts';
 
 // Usage (the API must be running: npm run start:dev). Without TRAVELMATE_AGENT_WRITES=1 the
@@ -24,7 +25,7 @@ import { connectTools, type Guest, travelmateApi } from './tools.ts';
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
-    model: { type: 'string', default: 'sonnet' },
+    model: { type: 'string', default: MODEL },
     name: { type: 'string', default: 'Nguyễn Văn An' },
     email: { type: 'string', default: 'an@example.com' },
     'max-total': { type: 'string' },
@@ -86,14 +87,21 @@ function show(state: State) {
   }
 }
 
+const allowWrites = process.env.TRAVELMATE_AGENT_WRITES === '1';
+
 async function withTools<T>(
+  mode: ModeName,
   guest: Guest,
   run: (deps: Awaited<ReturnType<typeof connectTools>>) => Promise<T>,
 ) {
   const connected = await connectTools({
     apiUrl,
     guest,
-    allowWrites: process.env.TRAVELMATE_AGENT_WRITES === '1',
+    mode,
+    allowWrites,
+  }).catch((error: Error) => {
+    console.log(error.message);
+    process.exit(1);
   });
   try {
     return await run(connected);
@@ -107,16 +115,17 @@ const callModel = claudeCli({ model: values.model });
 if (command === 'ask' && argument) {
   const guest = { name: values.name, email: values.email };
   const runId = randomUUID();
-  const result = await withTools(guest, ({ tools }) =>
+  const mode = allowWrites ? 'assist' : 'ask';
+  const result = await withTools(mode, guest, ({ tools }) =>
     runAgent({
       runId,
       system: systemPrompt(guest),
       prompt: argument,
-      tools,
+      tools: belt(mode, tools),
       callModel,
       approve: askPerson,
       gate: groundedCodes,
-      limits,
+      limits: { ...modeOf(mode).limits, ...limits },
       trace: tracer(runId),
     }),
   );
@@ -134,7 +143,7 @@ if (command === 'ask' && argument) {
   const runId = randomUUID().slice(0, 8);
   const file = join(RUNS, runId, 'state.json');
   const maxTotal = Number(values['max-total']);
-  const state = await withTools(guest, ({ tools }) =>
+  const state = await withTools('plan', guest, ({ tools }) =>
     createPlan(
       { runId, goal: argument, guest, maxTotal },
       {
@@ -162,17 +171,22 @@ if (command === 'ask' && argument) {
     const at = (moment: string) => {
       if (moment === values['crash-at']) process.kill(process.pid, 'SIGKILL');
     };
-    await withTools(state.guest, ({ tools }) =>
+    await withTools('execute', state.guest, ({ tools }) =>
       executePlan(state, file, {
         callModel,
         tools,
         api: travelmateApi(apiUrl),
         limits,
         trace: tracer(state.runId),
+        approved: values.approve,
         at,
       }),
     );
     show(state);
+    if (state.status === 'awaiting_approval')
+      console.log(
+        `\nXem thay đổi rồi duyệt: npm run agent -- run ${argument} --approve`,
+      );
     if (state.status !== 'done') process.exitCode = 1;
   }
 } else {

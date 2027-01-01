@@ -85,6 +85,9 @@ export function ask(question, options) {
     env = {},
     settings,
     mcp = true,
+    system = SYSTEM,
+    /** '' for no built-in tools, 'default' for all of Claude Code's own. */
+    tools = '',
   } = options;
   const cwd = mkdtempSync(join(tmpdir(), 'travelmate-mcp-'));
   const config = join(cwd, 'mcp.json');
@@ -102,9 +105,9 @@ export function ask(question, options) {
     '--model',
     model,
     '--system-prompt',
-    SYSTEM,
+    system,
     '--tools',
-    '',
+    tools,
     '--strict-mcp-config',
     '--mcp-config',
     config,
@@ -180,6 +183,8 @@ export function ask(question, options) {
         model: init?.model,
         denials: result.permission_denials ?? [],
         cost: result.total_cost_usd ?? 0,
+        turns: result.num_turns,
+        usage: result.usage ?? {},
       });
     });
   });

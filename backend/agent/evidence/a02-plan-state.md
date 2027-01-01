@@ -4,7 +4,7 @@ Agent đặt một chuyến đi nhiều chặng. Kế hoạch và tiến độ n
 
 - Code: [src/plan.ts](../src/plan.ts), test: [src/plan.spec.ts](../src/plan.spec.ts)
 - File trạng thái ở ba thời điểm: [vừa lập kế hoạch](a02-plan.json), [ngay sau khi bị giết](a02-state-after-kill.json), [khi xong](a02-state-final.json)
-- Log: [bị giết rồi chạy tiếp](a02-resume.log.md), [lập lại kế hoạch](a02-replan.log.md)
+- Log: [bị giết rồi chạy tiếp](a02-resume.log.md), [lập lại kế hoạch](a04-modes.log.md)
 
 ## Trong file có gì
 
@@ -39,9 +39,11 @@ Trace lúc chạy tiếp: kiểm tra lại s1, gửi lại s2 với key cũ và 
 
 ## Khi một bước hỏng
 
-Sau khi kế hoạch được duyệt, giá Pine Hill trong database local được nâng từ 720.000 lên 850.000, cao hơn giá trần 800.000 của bước đó. Agent báo không làm được, lập lại các bước còn lại với giá trần 850.000 rồi đặt xong.
+Giá Pine Hill trong database local được nâng lên cao hơn giá trần đã duyệt. Agent báo không làm được, lập lại các bước còn lại với giá trần mới rồi dừng. Người dùng xem thay đổi và duyệt lại thì agent mới đặt tiếp ([log, bước 5 đến 8](a04-modes.log.md)).
 
-Kế hoạch được lập lại tối đa 1 lần. Code bắt giữ nguyên thành phố, ngày và tổng ngân sách; không đủ tiền thì dừng và chờ người quyết định.
+Bản đầu tiên tự đặt luôn với giá trần mới ([log cũ](a02-replan.log.md)). Mentor nhận xét rằng như vậy là vượt mức người dùng đã duyệt, nên em sửa ở A04.
+
+Kế hoạch được lập lại tối đa 1 lần. Code bắt giữ nguyên thành phố, ngày và tổng ngân sách; không đủ tiền thì dừng và chờ người quyết định. Kế hoạch rỗng cũng dừng kèm lý do, không tính là xong.
 
 ## Kiểm bộ test
 
@@ -58,5 +60,5 @@ Em cố tình bỏ phần gửi lại `pending`, và lần đầu test vẫn đ�
 ```bash
 npm run build
 node agent/evals/evidence.mjs a02
-node agent/evals/evidence.mjs a02-replan   # đổi giá một khách sạn ở local rồi trả lại, đừng chạy cùng lúc với phần khác
+node agent/evals/evidence.mjs a04   # đổi giá một khách sạn ở local rồi trả lại, đừng chạy cùng lúc với phần khác
 ```

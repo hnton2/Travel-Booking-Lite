@@ -3,6 +3,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import * as z from 'zod';
 import type { Tool } from './loop.ts';
+import { canWrite, type ModeName, modeOf } from './runtime.ts';
 
 const SERVER = resolve(import.meta.dirname, '../../mcp/mcp-server.ts');
 const TIMEOUT_MS = 10_000;
@@ -80,23 +81,31 @@ const BookingInput = z.strictObject({
 const fail = (content: string) => ({ isError: true, content });
 
 /**
- * The tool belt of one guest: the MCP server from T02, plus booking, which belongs to the
- * agent because it needs the guest and an idempotency key. The model gives neither.
+ * Connects what one mode needs for one guest: the MCP server from T02, plus booking, which
+ * belongs to the agent because it needs the guest and an idempotency key. The model gives
+ * neither.
  */
 export async function connectTools(options: {
   apiUrl: string;
   guest: Guest;
+  mode: ModeName;
   /** Off unless the person who starts the agent says so. */
   allowWrites?: boolean;
 }): Promise<{ tools: Tool[]; close: () => Promise<void> }> {
-  const { apiUrl, guest } = options;
+  const { apiUrl, guest, mode } = options;
   const api = travelmateApi(apiUrl);
   // The API has no login, so an agent never writes through a deployed one. A local API can
   // still use a hosted database, which cannot be seen from here: hence the explicit switch.
   const { hostname } = new URL(apiUrl);
-  const canWrite =
-    options.allowWrites === true &&
-    ['127.0.0.1', 'localhost'].includes(hostname);
+  const writes = canWrite(mode);
+  if (writes && options.allowWrites !== true)
+    throw new Error(
+      `Chế độ ${mode} đặt phòng thật. Đặt TRAVELMATE_AGENT_WRITES=1 nếu API đang dùng Supabase local.`,
+    );
+  if (writes && !['127.0.0.1', 'localhost'].includes(hostname))
+    throw new Error(
+      `Chế độ ${mode} chỉ chạy với API ở localhost, không phải ${hostname}`,
+    );
 
   const client = new Client({ name: 'travelmate-agent', version: '0.1.0' });
   await client.connect(
@@ -105,7 +114,7 @@ export async function connectTools(options: {
       args: [SERVER],
       env: {
         TRAVELMATE_API_URL: apiUrl,
-        TRAVELMATE_SCOPES: `hotels:read,bookings:read${canWrite ? ',bookings:cancel' : ''}`,
+        TRAVELMATE_SCOPES: modeOf(mode).scopes.join(','),
       },
       stderr: 'ignore',
     }),
@@ -125,7 +134,7 @@ export async function connectTools(options: {
 
   const { tools: listed } = await client.listTools();
   const tools = listed
-    .filter((tool) => canWrite || tool.annotations?.readOnlyHint)
+    .filter((tool) => tool.name in modeOf(mode).tools)
     .map((tool): Tool => ({
       name: tool.name,
       description: tool.description ?? '',
@@ -147,7 +156,7 @@ export async function connectTools(options: {
       },
     }));
 
-  if (canWrite) {
+  if ('create_booking' in modeOf(mode).tools) {
     tools.push({
       name: 'create_booking',
       description:

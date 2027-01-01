@@ -17,6 +17,7 @@ import {
   type ToolCall,
   type TraceEvent,
 } from './loop.ts';
+import { belt, modeOf } from './runtime.ts';
 import type { Booking, Guest, TravelmateApi } from './tools.ts';
 
 // Books a trip of several stops. The plan and the progress live in one JSON file, written
@@ -156,12 +157,11 @@ export interface PlanDeps {
   api: TravelmateApi;
   trace?: (event: TraceEvent) => void;
   limits?: Partial<Limits>;
+  /** Whether a person agreed to the plan as it is in the file now. */
+  approved?: boolean;
   /** Called at named moments. The evidence script kills the process here. */
   at?: (moment: string) => void;
 }
-
-const only = (tools: Tool[], ...names: string[]) =>
-  tools.filter((tool) => names.includes(tool.name));
 
 /** Asks the model for steps through a tool, so a bad plan comes back with what to fix. */
 async function propose(
@@ -180,10 +180,10 @@ async function propose(
 - Nộp xong thì trả lời một câu ngắn.`,
     prompt,
     callModel: deps.callModel,
-    limits: deps.limits,
+    limits: { ...modeOf('plan').limits, ...deps.limits },
     trace: deps.trace,
-    tools: [
-      ...only(deps.tools, 'search_hotels'),
+    tools: belt('plan', [
+      ...deps.tools,
       {
         name: 'submit_plan',
         description: 'Nộp danh sách bước theo thứ tự thời gian.',
@@ -200,7 +200,7 @@ async function propose(
         },
       },
       reportBlocked((reason) => (blocked = reason)),
-    ],
+    ]),
     gate: () =>
       steps || blocked ? null : 'chưa gọi submit_plan hoặc report_blocked',
   });
@@ -365,24 +365,27 @@ export async function executePlan(
         `Điều kiện: ở ${doneWhen.city}, ${doneWhen.checkIn} đến ${doneWhen.checkOut}, tối đa ${doneWhen.maxPricePerNight} VND mỗi đêm.`,
       ].join('\n'),
       callModel: deps.callModel,
-      limits: deps.limits,
+      limits: { ...modeOf('execute').limits, ...deps.limits },
       trace: (event) => trace({ step: step.id, ...event }),
       idempotencyKey: () => `${state.runId}:${step.id}`,
       approve: (call) => withinPlan(step, call),
-      tools: [
-        ...only(deps.tools, 'search_hotels'),
-        ...only(deps.tools, 'create_booking').map((tool): Tool => ({
-          ...tool,
-          run: (input, { idempotencyKey }) =>
-            book(step, {
-              idempotencyKey,
-              hotelId: String(input.hotelId),
-              checkIn: String(input.checkIn),
-              checkOut: String(input.checkOut),
-            }),
-        })),
+      tools: belt('execute', [
+        ...deps.tools.map((tool): Tool =>
+          tool.name === 'create_booking'
+            ? {
+                ...tool,
+                run: (input, { idempotencyKey }) =>
+                  book(step, {
+                    idempotencyKey,
+                    hotelId: String(input.hotelId),
+                    checkIn: String(input.checkIn),
+                    checkOut: String(input.checkOut),
+                  }),
+              }
+            : tool,
+        ),
         reportBlocked((reason) => (blocked = reason)),
-      ],
+      ]),
       gate: async () => (blocked ? null : check(step)),
     });
     addUsage(state, run);
@@ -421,8 +424,32 @@ export async function executePlan(
     state.steps = [...kept, ...withIds(steps, state.steps.length + 1)];
     save();
     trace({ event: 'replanned', because: failed.problem, steps });
+    // The person agreed to the old caps. A higher one is theirs to decide, even when the
+    // whole trip still fits the budget.
+    const raised = steps.flatMap((step) => {
+      const before = left.find((old) => stay(old) === stay(step))!.doneWhen;
+      const { maxPricePerNight: now, city } = step.doneWhen;
+      return now > before.maxPricePerNight
+        ? [`${city}: giá trần ${before.maxPricePerNight} → ${now} VND mỗi đêm`]
+        : [];
+    });
+    if (raised.length > 0) {
+      state.status = 'awaiting_approval';
+      state.problem = `cần duyệt lại vì ${failed.problem}. Thay đổi: ${raised.join('; ')}`;
+      save();
+      trace({
+        event: 'plan_stop',
+        status: state.status,
+        problem: state.problem,
+      });
+    }
     return null;
   }
+
+  // No way from planning to booking but through a person, and no steps is not "all done".
+  if (state.status === 'awaiting_approval' && !deps.approved) return state;
+  if (state.steps.length === 0)
+    return needsHuman(state.problem ?? 'kế hoạch không có bước nào');
 
   state.status = 'running';
   delete state.problem;
@@ -471,6 +498,7 @@ export async function executePlan(
     }
     const stuck = await replan(step);
     if (stuck) return needsHuman(`bước ${step.id}: ${problem}. ${stuck}`);
+    if (state.status !== 'running') return state;
   }
   state.status = 'done';
   save();

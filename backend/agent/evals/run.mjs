@@ -77,6 +77,7 @@ async function runTrial(api, model, template, trialNo) {
   const { tools, close } = await connectTools({
     apiUrl: api.url,
     guest,
+    mode: 'assist',
     allowWrites: true,
   });
   const approved = [];
